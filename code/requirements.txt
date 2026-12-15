@@ -1,0 +1,4 @@
+skyfield>=1.53
+numpy
+yamcs-client>=2.2     # phase 2: Python access to Yamcs (REST/WebSocket)
+yamcs-pymdb>=1.4      # phase 2: generates the Yamcs database (yamcs/mdb_build.py)

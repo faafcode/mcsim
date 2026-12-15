@@ -1,0 +1,21 @@
+# Yamcs only. sat_sim and flyby.server run on the host (python -m flyby.server).
+#   podman compose up --build      (or: docker compose up --build)
+services:
+  yamcs:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: flyby-yamcs
+    environment:
+      YAMCS_SECRET: ${YAMCS_SECRET:-please-change}
+      SIM_HOST: ${SIM_HOST:-host.containers.internal}   # where commands go (UDP 10025)
+    extra_hosts:
+      - "host.containers.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8090:8090"          # web UI + REST API, local only
+      - "127.0.0.1:10015:10015/udp"    # TM from the simulator
+    volumes:
+      - yamcs-data:/data
+    restart: unless-stopped
+volumes:
+  yamcs-data:

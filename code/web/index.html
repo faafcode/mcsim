@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>McSim Lab · McSim (Mission Control Simulation)</title>
+  <!-- CesiumJS: local copy from ./setup.sh (web/vendor/cesium/), otherwise the jsDelivr CDN.
+       Pinned version, keep in step with VERSION in setup.sh. -->
+  <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+  <script src="vendor/cesium/Cesium.js"></script>
+  <script>
+    if (!window.Cesium) {   // setup.sh not run: load the same version from the CDN
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"><\/script>');
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mcc.css">
+</head>
+<body>
+  <div id="cesium"></div>
+
+  <aside id="panel">
+    <h1>McSim Lab <span class="sub">McSim · Mission Control Simulation</span></h1>
+    <form id="form">
+      <div class="row">
+        <label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" value="48.137"></label>
+        <label>Longitude <input name="lon" type="number" step="any" min="-180" max="180" value="11.575"></label>
+      </div>
+      <p class="hint">Right-click on the globe to pick the location. Leave the fields empty to only show satellites.</p>
+      <div class="row">
+        <label title="Satellite list from CelesTrak, grouped by purpose">CelesTrak group
+          <select name="group">
+            <option value="stations">Space stations</option>
+            <option value="visual">Brightest (naked eye)</option>
+            <option value="amateur">Amateur radio</option>
+            <option value="weather">Weather</option>
+            <option value="noaa">NOAA</option>
+            <option value="cubesat">CubeSats</option>
+          </select>
+        </label>
+        <label>or satellite <input name="sat" placeholder="e.g. 25544"></label>
+      </div>
+      <div class="row">
+        <label>Time span (h) <input name="hours" type="number" min="1" max="72" value="24"></label>
+        <label>Min. elevation (°) <input name="min_el" type="number" min="0" max="80" value="10"></label>
+        <label title="Only show the satellites with the earliest passes (scene and list)">Max. satellites <input name="max_sats" type="number" min="1" max="100" value="25"></label>
+      </div>
+      <button type="submit">Compute passes</button>
+      <span id="status"></span>
+      <div id="progress" hidden>
+        <progress id="progress-bar"></progress>
+        <div id="progress-text"></div>
+      </div>
+    </form>
+
+    <div class="row basemap-row">
+      <label>Map
+        <select id="basemap">
+          <option value="osm" selected>OpenStreetMap (online, detailed when zoomed in)</option>
+          <option value="ne">Natural Earth (offline, relief)</option>
+        </select>
+      </label>
+    </div>
+
+    <button id="mcc-open" type="button" title="Select a satellite, then take control in the control room">Open control room</button>
+
+    <div id="live" hidden>
+      <div id="live-sat"></div>
+      <div id="live-vals"></div>
+      <details id="tle-box">
+        <summary>TLE <span id="tle-epoch"></span></summary>
+        <pre id="tle-lines"></pre>
+      </details>
+      <button id="mcc-take" type="button" title="Opens the control room and loads this satellite over your ground station into the simulator. To command it, sign in with a callsign. Commands go through Yamcs, but only during a pass (⏭ Pass). Burns change the simulated orbit (orange), the TLE orbit stays (light blue, dashed). The passes in the control room apply to the simulated orbit.">Command this satellite</button>
+    </div>
+
+    <table id="passes" hidden>
+      <thead><tr><th>Satellite</th><th>AOS (local)</th><th>Duration</th><th>Max el</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint">Click a pass to select the satellite, double-click to jump to just before AOS (with the control room open, the time follows the simulator instead). Click a satellite to see azimuth/zenith from the ground station, click empty space to clear the selection. The sky plot of the current or next pass then appears at the bottom right. Double-click: camera follows.</p>
+  </aside>
+
+  <!-- Sky plot: the ground station's view of the pass (only with a selected satellite) -->
+  <div id="skyplot" hidden>
+    <div id="sky-title"></div>
+    <svg id="sky-svg" viewBox="0 0 260 260" width="260" height="260"></svg>
+    <div id="sky-now"></div>
+  </div>
+
+  <!-- Color legend at the bottom, right of the side panel (collapsible). Colors as in flyby/czml.py, web/app.js,
+       web/mcc_app.js and web/mcc_orbit.js -->
+  <details id="legend">
+    <summary>Legend</summary>
+    <div class="lg-head">Pass list (all satellites, from TLE)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="rgb(230,30,30)" stroke="#fff" stroke-width="1.5"/></svg>Ground station</li>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="#fff" stroke="rgb(90,200,255)" stroke-width="1.5"/></svg>Satellite</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(90,200,255)" stroke-width="2.5"/></svg>Orbit from TLE (±½ revolution)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(255,210,40)" stroke-width="2.5"/></svg>Ground track</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(60,255,90)" stroke-width="3.5"/></svg>Radio contact per pass list (above min. elevation)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 3"/></svg>Line of sight to the selected satellite</li>
+    </ul>
+    <div class="lg-head">Control room (commanded satellite)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#ff9a1f" stroke-width="3"/></svg>Simulated orbit: changes with burns, the passes in the green panel apply to it</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(90,200,255)" stroke-width="2.5" stroke-dasharray="6 4"/></svg>TLE orbit for comparison (catalog, never changes)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="orangered" stroke="#fff" stroke-width="1.5"/></svg>Burn location with Δv</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#ff4fe0" stroke-width="5" stroke-linecap="round" opacity="0.9"/></svg>Thrust arc: the thruster fired here (electric: several pieces, paused in Earth's shadow)</li>
+    </ul>
+    <div class="lg-head">Orbit view (inertial, parameters shown)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#41ff86" stroke-width="2.5" stroke-dasharray="5 3"/></svg>Apsides line, perigee/apogee, inclination</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#c08cff" stroke-width="2.5"/></svg>Line of nodes and RAAN (Ω)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#bbb" stroke-width="2" stroke-dasharray="5 3"/></svg>Equatorial plane, vernal equinox, position vector r</li>
+    </ul>
+  </details>
+
+  <!-- 1× button above the Cesium clock: speed 1×, the time stays (with the control room: simulation speed 1×) -->
+  <button id="speed1" type="button" title="Speed 1×, the time stays. With the control room open, this sets the simulation speed (only for the person in control). Back to now: the small clock button on the Cesium clock.">1×</button>
+
+  <!-- Control room: green panel at the top right, data from Yamcs via the mc-sim server -->
+  <div id="mcc-wrap" hidden></div>
+
+  <script src="app.js"></script>
+  <script src="mcc.js"></script>
+  <script src="mcc_app.js"></script>
+  <script src="mcc_orbit.js"></script>
+</body>
+</html>

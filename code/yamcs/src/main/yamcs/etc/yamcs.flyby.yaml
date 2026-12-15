@@ -1,0 +1,59 @@
+# Instance "flyby": one simulated satellite (sat_sim.py) over UDP, database from mdb/flyby.xml.
+services:
+  - class: org.yamcs.archive.XtceTmRecorder        # TM archive
+  - class: org.yamcs.archive.ParameterRecorder
+  - class: org.yamcs.archive.AlarmRecorder
+  - class: org.yamcs.archive.EventRecorder
+  - class: org.yamcs.archive.ReplayServer
+  - class: org.yamcs.archive.CommandHistoryRecorder
+  - class: org.yamcs.ProcessorCreatorService
+    args:
+      name: realtime
+      type: realtime
+  - class: org.yamcs.parameter.SystemParametersService
+    args:
+      producers: [jvm]                              # JVM RAM/CPU as parameters (for the Pi measurement)
+
+# Simulation time: Yamcs takes the time from every received packet (updateSimulationTime),
+# so Yamcs automatically follows real time or time lapse of sat_sim.py.
+timeService:
+  class: org.yamcs.time.SimulationTimeService
+
+dataLinks:
+  - name: tm-in
+    class: org.yamcs.tctm.UdpTmDataLink
+    stream: tm_realtime
+    port: 10015
+    updateSimulationTime: true
+    packetPreprocessorClassName: org.yamcs.tctm.GenericPacketPreprocessor
+    packetPreprocessorArgs:
+      timestampOffset: 6        # uint64, ms since 1970 (default: UNIX epoch, factor 1)
+      seqCountOffset: 14        # uint32 packet counter
+      rootContainer: /flyby/ccsds_space_packet
+
+  - name: tc-out
+    class: org.yamcs.tctm.UdpTcDataLink
+    stream: tc_realtime
+    host: ${env.SIM_HOST:127.0.0.1}
+    port: 10025
+    # Fills in CCSDS length and sequence counter. Without a secondary header it adds no checksum.
+    commandPostprocessorClassName: org.yamcs.tctm.IssCommandPostprocessor
+
+mdb:
+  - type: xtce
+    args:
+      file: mdb/flyby.xml
+
+streamConfig:
+  tm:
+    - name: tm_realtime
+      processor: realtime
+    - name: tm_dump
+  cmdHist: [cmdhist_realtime, cmdhist_dump]
+  event: [events_realtime, events_dump]
+  param: [pp_realtime, sys_param, proc_param]
+  parameterAlarm: [alarms_realtime]
+  eventAlarm: [event_alarms_realtime]
+  tc:
+    - name: tc_realtime
+      processor: realtime
