@@ -42,7 +42,7 @@ Simplified physics, no authentication (run it locally only), one simulated satel
 
 ## Credits
 
-Developed by Fabi with AI assistance from Claude (Anthropic). Built on Skyfield, CelesTrak,
+Developed by faafcode with AI assistance from Claude (Anthropic). Built on Skyfield, CelesTrak,
 [CesiumJS](https://cesium.com/platform/cesiumjs/) (Apache-2.0), Yamcs (AGPL-3.0, separate container),
 [OpenStreetMap](https://www.openstreetmap.org/copyright) and the VT323 font (SIL OFL 1.1).
 
