@@ -80,3 +80,18 @@ tbody tr.active { background: #2f4a6b; }
   background: rgba(20, 24, 33, 0.88); color: #e8ecf2; border: 1px solid #5a6b82; border-radius: 6px; cursor: pointer;
 }
 #speed1:hover { background: #2f4a6b; }
+
+/* Location pin: small secondary buttons in the form, crosshair over the map while waiting for the click */
+.pin-row { display: flex; gap: 6px; margin: 0 0 8px; }
+.pin-row button { margin-top: 0; padding: 3px 8px; background: transparent; color: #b8c2d0;
+  border: 1px solid #3a4556; font-size: 12px; }
+.pin-row button:hover { color: #e8ecf2; border-color: #5a6b85; }
+#pin { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; cursor: grab; }
+#pin svg { width: 12px; height: 12px; fill: #e05a5a; flex: none; }
+#pin.armed { color: #e8ecf2; border-color: #e05a5a; background: rgba(224, 90, 90, 0.12); }
+.pin-armed canvas { cursor: crosshair; }
+
+/* Favorites: star in the pass list and next to the selected satellite */
+button.fav { margin: 0 4px 0 0; padding: 0 2px; background: none; color: #8994a5; font-size: 14px; line-height: 1; }
+button.fav:hover, button.fav.on { color: #ffd166; }
+.live-head { display: flex; align-items: baseline; }

@@ -1,9 +1,16 @@
+<p align="center">
+  <img src="docs/images/mcsim-logo.png" width="360" alt="McSim logo: two green orbits forming an M around a red star, followed by cSim">
+</p>
+
 # Mission Control Simulation (McSim)
 
-> **Alpha release v0.1.0-alpha:** McSim is in alpha state, in early development. Expect changes and rough edges.
+> **Alpha release v0.1.1-alpha:** McSim is in alpha state, in early development. Expect changes and rough edges.
 
 McSim predicts passes of real satellites on a 3D globe and lets you fly a simulated twin of one of them through a
 real mission control system.
+
+**Live demo: [mcsim.tapir-betelgeuse.ts.net](https://mcsim.tapir-betelgeuse.ts.net/)** runs on a small Raspberry Pi,
+so it can be slow or offline at times. One visitor at a time is in control of the satellite, everyone else watches live.
 
 ![McSim Lab: pass list, orbit view and control room](docs/images/mcsim-orbit-view.jpg)
 
@@ -12,6 +19,17 @@ real mission control system.
 - **Real orbits:** live TLEs from [CelesTrak](https://celestrak.org/), computed with [Skyfield](https://rhodesmill.org/skyfield/) (SGP4).
 - **Real ground segment:** telemetry and commands go through [Yamcs](https://yamcs.org/), as in real operations.
 - **Physics with consequences:** every burn changes the simulated orbit, limited by the satellite's fixed propulsion.
+
+## New in v0.1.1-alpha
+
+- **Location pin:** click the pin, then the map (or drag it onto the map) to place your ground station.
+- **Real time by default:** after computing passes, the clock starts at the current time at 1×.
+- **Favorites:** star satellites and compute passes for just those.
+- **Visitor list:** see who else is watching, by callsign or as "Guest N", without IP addresses.
+- **Orbit elements explained:** in the orbit view, a clicked element is highlighted and a dot marks the point its value refers to.
+- **Clock tooltip:** the clock shows who may change the simulation time.
+- **Telemetry check:** if the Yamcs database is older than the app, the control room says so instead of staying silent.
+- **Fix:** CesiumJS loads correctly from the CDN when `setup.sh` was not run.
 
 ## Quick start
 
@@ -38,7 +56,7 @@ Open **http://localhost:8000**.
 
 ## Known limitations
 
-Simplified physics, no authentication (run it locally only), one simulated satellite at a time.
+Simplified physics, no authentication (if you run it yourself, keep it on your own machine), one simulated satellite at a time.
 
 ## Credits
 
