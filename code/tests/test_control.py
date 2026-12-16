@@ -98,26 +98,26 @@ def main():
         if not ok:
             break
     check("Invalid callsigns are rejected", ok)
-    a = room.enter(None, None, " fabi ")
+    a = room.enter(None, None, " operator ")
     st = room.state(a, 0)["session"]
-    check("Sign-in with callsign, upper case", st["role"] == "operator" and st["callsign"] == "FABI",
+    check("Sign-in with callsign, upper case", st["role"] == "operator" and st["callsign"] == "OPERATOR",
           f"{st['role']}, {st['callsign']}")
-    check("Callsign as ground parameter and Yamcs event", bridge.local["mcc_operator"] == "FABI"
-          and "FABI" in bridge.events[-1][1], bridge.events[-1][1])
+    check("Callsign as ground parameter and Yamcs event", bridge.local["mcc_operator"] == "OPERATOR"
+          and "OPERATOR" in bridge.events[-1][1], bridge.events[-1][1])
 
     # 2. The same callsign a second time: rejected. Another callsign: queue
     try:
-        room.enter(None, None, "FABI")
+        room.enter(None, None, "OPERATOR")
         ok = False
     except ValueError:
         ok = True
     check("Duplicate callsign rejected", ok)
     b = room.enter(None, None, "OPS-2")
     st_b = room.state(b, 0)["session"]
-    check("Second operator waits, sees who is in control", st_b["role"] == "queued" and st_b["operator"] == "FABI",
+    check("Second operator waits, sees who is in control", st_b["role"] == "queued" and st_b["operator"] == "OPERATOR",
           f"{st_b['role']}, in control {st_b['operator']}")
 
-    # 3. No time slot: 19 min with a second one waiting, but without an action → FABI stays, no check
+    # 3. No time slot: 19 min with a second one waiting, but without an action → OPERATOR stays, no check
     tick(19 * 60, a, b)
     st = room.state(a, 0)["session"]
     check("After 19 min: still in control, no check (no 10 min slot any more)",
@@ -137,7 +137,7 @@ def main():
     tick(10 * 60, a, b)
     clock.t += 1
     room.command(a, "PING", {})
-    check("Command with callsign as Yamcs comment", bridge.issued[-1] == ("PING", "McSim Lab · Operator FABI"),
+    check("Command with callsign as Yamcs comment", bridge.issued[-1] == ("PING", "McSim Lab · Operator OPERATOR"),
           bridge.issued[-1][1])
     tick(15 * 60, a, b)
     check("Command reset the idle time (no check 15 min later)",
@@ -152,14 +152,14 @@ def main():
         def is_success(self):
             return self._ok
     n0 = room.event_id
-    room._yamcs_command("sent", Rec("PING", comment="McSim Lab · Operator FABI"))
+    room._yamcs_command("sent", Rec("PING", comment="McSim Lab · Operator OPERATOR"))
     room._yamcs_command("sent", Rec("SET_TX", user="guest", args={"state": "OFF"}))
     room._yamcs_command("done", Rec("THRUSTER_FIRE", ok=False, error="Transmission constraints check failed"))
     room._yamcs_command("done", Rec("THRUSTER_FIRE", ok=False, error="Verifier Failed", ret="PREP_COLD"))
     room._yamcs_command("done", Rec("PING", ok=True))
     lines = [e[2] for e in room.events if e[0] > n0]
     check("Yamcs command history in the log: origin panel/Yamcs, lock, rejection on board",
-          lines[0] == "> TC PING · Panel · FABI" and lines[1] == '> TC SET_TX {"state": "OFF"} · from Yamcs (guest)'
+          lines[0] == "> TC PING · Panel · OPERATOR" and lines[1] == '> TC SET_TX {"state": "OFF"} · from Yamcs (guest)'
           and "locked by Yamcs" in lines[2] and "rejected on board (PREP_COLD)" in lines[3]
           and lines[4] == "< PING: executed", " | ".join(lines))
 
@@ -168,8 +168,8 @@ def main():
     st_a, st_b = room.state(a, 0)["session"], room.state(b, 0)["session"]
     log = room.state(b, 0)["control_log"]
     check("Signed out after 5 min without an answer, OPS-2 takes over", st_a["role"] == "spectator"
-          and st_b["role"] == "operator", f"FABI {st_a['role']}, OPS-2 {st_b['role']}")
-    check("Control log: newest first, with satellite and reason", [r["callsign"] for r in log] == ["OPS-2", "FABI"]
+          and st_b["role"] == "operator", f"OPERATOR {st_a['role']}, OPS-2 {st_b['role']}")
+    check("Control log: newest first, with satellite and reason", [r["callsign"] for r in log] == ["OPS-2", "OPERATOR"]
           and log[1]["reason"] == "no sign of life" and log[1]["sat"] == "ISS (ZARYA)" and log[0]["until"] is None,
           "; ".join(f"{r['callsign']} {r['sat']} {r['reason']}" for r in log))
     check("Sign-out as a warning in Yamcs events", any(s == "warning" and "no sign of life" in m
@@ -183,7 +183,7 @@ def main():
     c = room.enter(None, None, "NIGHT")
     room2 = ControlRoom(FakeBridge(), FakeSim(), lambda n: None, log=lambda s: None, log_file=tmp)
     log2 = room2.state(None, 0)["control_log"]
-    check("Control log survives a restart", [r["callsign"] for r in log2] == ["NIGHT", "OPS-2", "FABI"]
+    check("Control log survives a restart", [r["callsign"] for r in log2] == ["NIGHT", "OPS-2", "OPERATOR"]
           and log2[0]["reason"] == "server restarted", f"{len(log2)} entries")
     room.leave(c)
 

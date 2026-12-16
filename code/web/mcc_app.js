@@ -119,7 +119,7 @@ function mccBuild() {
     <div class="line"><span class="who grow"></span>
       <button data-a="yamcs" hidden title="Yamcs web interface in its own tab (only on this computer)">Yamcs ↗</button>
       <input data-a="callsign" class="cs" maxlength="12" placeholder="Callsign" autocomplete="off" spellcheck="false"
-        title="Your operator callsign, e.g. FABI or OPS-1. Shown in the control log and in Yamcs with every command.">
+        title="Your operator callsign, e.g. OPERATOR or OPS-1. Shown in the control log and in Yamcs with every command.">
       <button data-a="enter"></button><button data-a="leave"></button></div>
     <div class="line"><span class="sat grow"></span><button data-a="load"></button></div>
     <div class="line op"><span class="dim">Speed</span>
