@@ -132,13 +132,13 @@
 /* ---------- Sign-in, control log, sign of life ---------- */
 .mcc-ctl input.cs { width: 120px; }
 .mcc-ctl input.cs::placeholder { color: var(--g2); }
-.mcc-ctl .ctlog { color: var(--g2); font-size: 18px; }
-.mcc-ctl .ctlog summary { cursor: pointer; list-style: none; }
-.mcc-ctl .ctlog summary::-webkit-details-marker { display: none; }
-.mcc-ctl .ctlog summary::before { content: "▸ "; }
-.mcc-ctl .ctlog[open] summary::before { content: "▾ "; }
-.mcc-ctl .ctlog .list { padding-left: 14px; }
-.mcc-ctl .ctlog .list div:first-child { color: var(--g); }
+.mcc-ctl .ctlog, .mcc-ctl .visitors { color: var(--g2); font-size: 18px; }
+.mcc-ctl .ctlog summary, .mcc-ctl .visitors summary { cursor: pointer; list-style: none; }
+.mcc-ctl .ctlog summary::-webkit-details-marker, .mcc-ctl .visitors summary::-webkit-details-marker { display: none; }
+.mcc-ctl .ctlog summary::before, .mcc-ctl .visitors summary::before { content: "▸ "; }
+.mcc-ctl .ctlog[open] summary::before, .mcc-ctl .visitors[open] summary::before { content: "▾ "; }
+.mcc-ctl .ctlog .list, .mcc-ctl .visitors .list { padding-left: 14px; }
+.mcc-ctl .ctlog .list div:first-child, .mcc-ctl .visitors .list .me { color: var(--g); }
 /* Sign of life: above everything (fixed) so it is visible even with the panel collapsed */
 .mcc-alive { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, .6); }

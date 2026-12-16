@@ -4,6 +4,7 @@
   GET /api/plan?lat=48.14&lon=11.58&group=stations&hours=24&min_el=10
   GET /api/plan?lat=48.14&lon=11.58&sat=25544
   GET /api/plan?sat=25544    -> satellite only, without a site
+  GET /api/plan?lat=48.14&lon=11.58&sats=25544,48274   -> several satellites (the favorites)
       &max_sats=25  -> only the 25 satellites with the earliest passes (1-100)
       Response: NDJSON stream, one JSON line per event:
         {"type":"progress","phase":"tle|passes|czml|queue","done":i,"total":n,"text":"..."}
@@ -12,7 +13,9 @@
   Control room (phase 2), token in the X-MCC-Token header:
   GET  /api/mcc/state?since=N          telemetry, simulator, role (in control/queue/spectator), new log lines,
                                        control log (last take-overs), sign-of-life check,
-                                       for visitors on this computer also yamcs_web (address of the Yamcs interface)
+                                       for visitors on this computer also yamcs_web (address of the Yamcs interface),
+                                       visitor list (X-MCC-Visitor: random id per tab, X-MCC-Callsign: remembered callsign)
+  GET  /api/mcc/hello                  visitor list: the map page is open (every 30 s, same headers)
   GET  /api/mcc/orbit?t0=T             orbit points for Cesium: simulated and TLE orbit, 12 h from T (Unix s, full hour)
   GET  /api/mcc/elements               orbital elements (osculating) + one inertial revolution, for the orbit view and the ORBIT tab
   POST /api/mcc/enter     {callsign, scenario?}  sign in with a callsign, request control (otherwise queue),
@@ -24,6 +27,7 @@
   POST /api/mcc/clock     {speed} | {time} (Unix s, 1 day back to 7 days ahead) | {jump: "next_aos"|"prev_aos"|"now"}
                                        "now" = real time: time now and speed 1×. Nothing else resets by itself.
   POST /api/mcc/anomalies {on}
+  POST /api/mcc/bye       {visitor}    tab closed: off the visitor list
 
 Usage: python -m flyby.server [--host 0.0.0.0] [--port 8000] [--tc-bind 0.0.0.0] [--no-mcc]
                               [--alive-after 20] [--alive-wait 5]   (minutes)
@@ -49,6 +53,8 @@ CACHE_S = 600                      # answer the same request from memory for 10 
 MAX_SATS = 100                     # upper limit for max_sats: more orbits make the browser (and the Pi) slow
 RE_GROUP = re.compile(r"^[a-z0-9-]{1,32}$")
 RE_SAT = re.compile(r"^[A-Za-z0-9 ()\-.]{1,40}$")
+MAX_FAVS = 25                      # favorites: at most this many NORAD numbers per request (one CelesTrak query each)
+RE_SATS = re.compile(rf"^\d{{1,9}}(,\d{{1,9}}){{0,{MAX_FAVS - 1}}}$")
 
 _cache: dict[tuple, tuple[float, bytes, dict]] = {}
 _tles: dict[int, list[str]] = {}    # NORAD → [name, line 1, line 2] from the computed plans
@@ -82,17 +88,22 @@ def parse_query(query: str) -> dict:
     min_el = _num(q, "min_el", 0, 80, 10)
     max_sats = int(_num(q, "max_sats", 1, MAX_SATS, 25))
     sat = q.get("sat", [None])[0] or None
+    sats = q.get("sats", [None])[0] or None
     group = q.get("group", ["stations"])[0]
     if (lat is None) != (lon is None):
         raise BadRequest("give lat and lon only together")
-    if lat is None and not sat:
+    if lat is None and not sat and not sats:
         raise BadRequest("give a site (lat/lon) or a satellite (sat)")
     if sat and not RE_SAT.match(sat):
         raise BadRequest("invalid satellite name")
-    if not sat and not RE_GROUP.match(group):
+    if sats and not RE_SATS.match(sats):
+        raise BadRequest(f"sats: up to {MAX_FAVS} NORAD numbers, separated by commas")
+    if not sat and not sats and not RE_GROUP.match(group):
         raise BadRequest("invalid group")
+    if sats:
+        sats = ",".join(dict.fromkeys(sats.split(",")))   # without duplicates, order kept
     return dict(lat=lat, lon=lon, hours=hours, min_el=min_el, max_sats=max_sats,
-                sat=sat, group=None if sat else group)
+                sat=sat, sats=None if sat else sats, group=None if sat or sats else group)
 
 
 def compute(args: dict, progress) -> bytes:
@@ -106,7 +117,8 @@ def compute(args: dict, progress) -> bytes:
                 mcc.publish_plan(hit[2])      # Yamcs always shows the last requested list
             return hit[1]
         plan = build_plan(args["lat"], args["lon"], 0.0, args["sat"], args["group"] or "stations",
-                          args["hours"], args["min_el"], max_sats=args["max_sats"], progress=progress)
+                          args["hours"], args["min_el"], max_sats=args["max_sats"], progress=progress,
+                          sat_list=args["sats"].split(",") if args["sats"] else None)
         for sat in plan["satellites"]:
             _tles[int(sat["norad_id"])] = [sat["name"], *sat["tle"]]
         progress("czml", 0, 0, f"{len(plan['satellites'])} orbits for Cesium")
@@ -213,6 +225,8 @@ class Handler(SimpleHTTPRequestHandler):
                 mcc.initial(token)
             elif action == "anomalies":
                 mcc.anomalies(token, bool(d.get("on")))
+            elif action == "bye":                          # tab closed (sendBeacon): off the visitor list
+                mcc.bye(str(d.get("visitor", "")))
             else:
                 return self._json(404, {"error": "unknown"})
             self._json(200, {"ok": True})
@@ -232,10 +246,16 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(404, {"error": "control room is off"})
             q = parse_qs(url.query)
             since = int(q["since"][0]) if q.get("since", [""])[0].isdigit() else 0
-            st = mcc.state(self.headers.get("X-MCC-Token"), since)
+            st = mcc.state(self.headers.get("X-MCC-Token"), since,
+                           self.headers.get("X-MCC-Visitor"), self.headers.get("X-MCC-Callsign"))
             if yamcs_web and self._local():
                 st["yamcs_web"] = yamcs_web
             return self._json(200, st)
+        if url.path == "/api/mcc/hello":                # visitor list: the map page is open
+            if mcc is None:
+                return self._json(404, {"error": "control room is off"})
+            mcc.visit(self.headers.get("X-MCC-Visitor"), self.headers.get("X-MCC-Callsign"), "map")
+            return self._json(200, {"ok": True})
         if url.path == "/api/mcc/orbit":
             if mcc is None:
                 return self._json(404, {"error": "control room is off"})

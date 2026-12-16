@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import numpy as np
 from skyfield.api import EarthSatellite, load, wgs84
@@ -54,14 +54,14 @@ def _flat(secs, xyz) -> list[float]:
     return arr.ravel().tolist()
 
 
-def plan_to_czml(plan: dict, step_s: float = 30.0, start_offset_min: float = 5.0) -> list[dict]:
+def plan_to_czml(plan: dict, step_s: float = 30.0) -> list[dict]:
     t0, t1 = _iso(plan["generated_utc"]), _iso(plan["end_utc"])
     passes = plan["passes"]
-    start = _iso(passes[0]["aos"]) - timedelta(minutes=start_offset_min) if passes else t0
     packets: list[dict] = [{
         "id": "document", "name": "mc-sim", "version": "1.0",
-        "clock": {"interval": f"{_z(t0)}/{_z(t1)}", "currentTime": _z(max(start, t0)),
-                  "multiplier": 30, "range": "LOOP_STOP", "step": "SYSTEM_CLOCK_MULTIPLIER"},
+        # Starts at the plan time (now) in real time, 1x. Jumping to a pass is the user's choice (double-click in the list).
+        "clock": {"interval": f"{_z(t0)}/{_z(t1)}", "currentTime": _z(t0),
+                  "multiplier": 1, "range": "LOOP_STOP", "step": "SYSTEM_CLOCK_MULTIPLIER"},
     }]
 
     site = plan.get("site")

@@ -97,6 +97,7 @@ class YamcsBridge:
         self.cmd_seen: dict[str, bool] = {}     # command ID → already completed?
         self.t_tm = 0.0                         # time of the last telemetry (simulation time)
         self.local: dict[str, str] = {}         # ground parameters, set again after a Yamcs restart
+        self.missing: list[str] = []            # parameters of the app that the Yamcs database does not know
         threading.Thread(target=self._supervise, daemon=True).start()
 
     def _supervise(self):
@@ -119,7 +120,20 @@ class YamcsBridge:
         from yamcs.client import YamcsClient       # import only here: without Yamcs the rest keeps running
         self.client = YamcsClient(self.address)
         self.proc = self.client.get_processor(self.instance, "realtime")
-        self.sub = self.proc.create_parameter_subscription(PARAMS, on_data=self._on_data, timeout=10)
+        # A Yamcs bundle older than the app lacks new parameters. With one unknown name Yamcs sends nothing at all
+        # (no error either), so subscribe only to the known ones and say what is missing.
+        try:
+            known = {p.qualified_name for p in self.client.get_mdb(self.instance).list_parameters()}
+            self.missing = [p.rsplit("/", 1)[-1] for p in PARAMS if p not in known]
+        except Exception as e:
+            known, self.missing = None, []
+            self.log(f"[mcc] Could not read the Yamcs database ({e}), subscribing to all parameters")
+        if self.missing:
+            self.log(f"[mcc] The Yamcs database is older than the app, {len(self.missing)} parameters missing "
+                     f"({', '.join(self.missing[:6])}{' …' if len(self.missing) > 6 else ''}). Rebuild the Yamcs bundle.")
+        names = PARAMS if known is None else [p for p in PARAMS if p in known]
+        self.sub = self.proc.create_parameter_subscription(names, on_data=self._on_data, abort_on_invalid=False,
+                                                           timeout=10)
         self.cmdsub = self.proc.create_command_history_subscription(on_data=self._on_cmdhist, timeout=10)
         self.connected = True
         self.set_local({})                      # (re)set the remembered ground parameters
@@ -222,6 +236,8 @@ class ControlRoom:
     TIME_BACK_S, TIME_AHEAD_S = 86400, 7 * 86400   # range for ⏮/⏭ Pass, like the time input in server.py
     CALLSIGN = re.compile(r"[A-Z0-9][A-Z0-9_-]{1,11}")   # callsign: 2–12 characters, e.g. FABI or OPS-1
     LOG_KEEP = 20     # keep this many entries in the control log
+    VISITORS_MAX = 300                                 # visitor list: more open tabs are not listed (memory)
+    VISITOR_ID = re.compile(r"[A-Za-z0-9]{8,32}")      # random id per browser tab, made by the browser
 
     def __init__(self, bridge: YamcsBridge, sim: SimClient, tle_lookup, log=print,
                  alive_after_s: float = 20 * 60, alive_wait_s: float = 5 * 60, log_file: Path | None = None):
@@ -233,6 +249,7 @@ class ControlRoom:
         self.operator: dict | None = None
         self.queue: list[dict] = []
         self.seen: dict[str, float] = {}          # token → last poll
+        self.visitors: dict[str, dict] = {}       # visitor id → since, seen, guest number, callsign, where, token
         self.events: deque = deque(maxlen=200)
         self.event_id = 0
         self.sim_status: dict = {}
@@ -349,6 +366,7 @@ class ControlRoom:
         with self.lock:
             now = time.time()
             self.seen = {k: v for k, v in self.seen.items() if now - v < 3600}
+            self.visitors = {k: v for k, v in self.visitors.items() if now - v["seen"] < self.GONE_S}
             self.queue = [q for q in self.queue if now - self.seen.get(q["token"], 0) < self.GONE_S]
             op = self.operator
             if op:
@@ -460,7 +478,53 @@ class ControlRoom:
                 self._release("handed over")
             self.queue = [q for q in self.queue if q["token"] != token]
 
-    def state(self, token: str | None, since: int) -> dict:
+    # ---- Visitor list ----------------------------------------------------------
+    # Who has McSim Lab open: the map page says hello every 30 s, the control room polls every second.
+    # Only a random id per browser tab and the callsign remembered in that browser, no IP addresses.
+    def visit(self, visitor: str | None, callsign: str | None, where: str, token: str | None = None):
+        if not visitor or not self.VISITOR_ID.fullmatch(visitor):
+            return
+        try:
+            cs = self.callsign(callsign) if callsign else None
+        except ValueError:
+            cs = None
+        now = time.time()
+        with self.lock:
+            v = self.visitors.get(visitor)
+            if v is None:
+                if len(self.visitors) >= self.VISITORS_MAX:
+                    return
+                used = {x["guest"] for x in self.visitors.values()}
+                guest = next(n for n in range(1, len(used) + 2) if n not in used)   # smallest free number
+                v = self.visitors[visitor] = dict(since=now, guest=guest, token=None)
+            v.update(seen=now, callsign=cs, where=where)
+            if token:
+                v["token"] = token
+
+    def bye(self, visitor: str | None):
+        with self.lock:
+            self.visitors.pop(visitor or "", None)
+
+    def _visitor_list(self, me: str | None) -> list[dict]:
+        """Operator first, then the queue, then everyone else by arrival. Name: callsign or "Guest N"."""
+        op = self.operator
+        queued = {q["token"]: (i + 1, q["callsign"]) for i, q in enumerate(self.queue)}
+        out = []
+        for vid, v in self.visitors.items():
+            tok, name, pos = v["token"], v["callsign"], 0
+            if op and tok and tok == op["token"]:
+                role, name = "operator", op["callsign"]
+            elif tok in queued:
+                (pos, name), role = queued[tok], "queued"
+            else:
+                role = v["where"]                 # "mcc" (control room open) or "map"
+            out.append(dict(name=name or f"Guest {v['guest']}", role=role, queue_pos=pos,
+                            since=int(v["since"]), me=vid == me))
+        rank = {"operator": 0, "queued": 1, "mcc": 2, "map": 3}
+        return sorted(out, key=lambda d: (rank.get(d["role"], 4), d["queue_pos"], d["since"]))
+
+    def state(self, token: str | None, since: int, visitor: str | None = None, callsign: str | None = None) -> dict:
+        self.visit(visitor, callsign, "mcc", token)
         with self.lock:
             now = time.time()
             if token:
@@ -485,15 +549,17 @@ class ControlRoom:
                 session["callsign"] = self.queue[pos - 1]["callsign"]
             log = [e for e in self.events if e[0] > since]
             ctlog = [dict(r) for r in self.control_log[-5:][::-1]]   # the last 5, newest first
+            visitors = self._visitor_list(visitor)
         tm, alarms, gen = {}, {}, {}
         for k, (v, alarm, t) in self.bridge.snapshot().items():
             tm[k] = v
             gen[k] = t
             if alarm and alarm not in ("IN_LIMITS", "DISABLED"):
                 alarms[k] = alarm
-        return dict(yamcs=self.bridge.connected, sim_ok=self.sim_ok, sim=self.sim_status, tm=tm, alarms=alarms,
+        return dict(yamcs=self.bridge.connected, yamcs_missing=len(getattr(self.bridge, "missing", [])),
+                    sim_ok=self.sim_ok, sim=self.sim_status, tm=tm, alarms=alarms,
                     hk_time=gen.get("battery_soc"), session=session, log=log, last_id=self.event_id,
-                    control_log=ctlog, passes=self.pass_list)
+                    control_log=ctlog, passes=self.pass_list, visitors=visitors)
 
     PANEL_COMMENT = "McSim Lab · Operator "
 

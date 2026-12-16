@@ -10,6 +10,7 @@ const mcc = {
   callsign: localStorage.getItem("mccCallsign") || "", // callsign, remembered for all tabs
   title: document.title,                              // tab title, blinks during the sign-of-life check
   ctlogKey: "",        // last drawn control log (redraw only on change)
+  visitorKey: "",      // last drawn visitor list
   passKey: "",         // last drawn pass list
   since: 0,            // last log line read
   timer: null,
@@ -20,10 +21,18 @@ const mcc = {
 };
 const mccWrap = document.getElementById("mcc-wrap");
 
+// Visitor list: a random id per browser tab and the callsign remembered in this browser, no IP addresses
+const MCC_VISITOR = sessionStorage.getItem("mccVisitor") || (() => {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem("mccVisitor", id);
+  return id;
+})();
+
 async function mccApi(path, body) {
   const r = await fetch(`/api/mcc/${path}`, {
     method: body === undefined ? "GET" : "POST",
-    headers: { "Content-Type": "application/json", "X-MCC-Token": mcc.token },
+    headers: { "Content-Type": "application/json", "X-MCC-Token": mcc.token, "X-MCC-Visitor": MCC_VISITOR,
+               "X-MCC-Callsign": MCC_CALLSIGN.test(mcc.callsign) ? mcc.callsign : "" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const d = await r.json().catch(() => ({}));
@@ -132,7 +141,8 @@ function mccBuild() {
       <label title="Perigee, apogee, line of nodes, equatorial plane, inclination and velocity as lines with values (only in the orbit view)"><input type="checkbox" data-a="orbpar"> <span>Show orbit parameters</span></label></div>
     <details class="passes" open hidden title="These passes belong to the simulated orbit (orange in Cesium). It changes with every burn. The pass list on the left uses the TLE orbit (catalog) instead.">
       <summary><span class="h">Next passes</span><span class="hint">simulated orbit (orange) · UTC</span></summary><div class="list"></div><div class="note"></div></details>
-    <details class="ctlog" hidden><summary></summary><div class="list"></div></details>`;
+    <details class="ctlog" hidden><summary></summary><div class="list"></div></details>
+    <details class="visitors" hidden><summary></summary><div class="list"></div></details>`;
   const cs = mcc.view.ctl.querySelector('[data-a="callsign"]');
   cs.value = mcc.callsign;
   cs.addEventListener("keydown", (e) => { if (e.key === "Enter") mccEnter(); });
@@ -276,8 +286,10 @@ function mccClose() {
   clearInterval(mcc.timer);
   mccWrap.hidden = true;
   document.getElementById("mcc-open").hidden = false;
+  mccHello();
   mccOvSet(false);
   mccOrbitClear();
+  mccClockHint();
 }
 
 // Only one poll at a time. If an action comes in between (e.g. a new token), poll again right after.
@@ -335,6 +347,7 @@ function mccRender(st, fetchedAt) {
   else if (s.role === "queued") who = `${mccEsc(s.callsign)} waiting · place ${s.queue_pos} of ${s.queue_len} · in control: ${mccEsc(s.operator)}`;
   else who = s.occupied ? `Spectator · in control: ${mccEsc(s.operator)}` : "Spectator · the controls are free";
   if (!st.yamcs) who += ` <span class="err">Yamcs offline</span>`;
+  else if (st.yamcs_missing) who += ` <span class="err" title="The Yamcs bundle is older than the app: ${st.yamcs_missing} parameters are missing. Rebuild and reinstall the Yamcs bundle.">Yamcs database outdated</span>`;
   if (!st.sim_ok) who += ` <span class="err">Simulator offline</span>`;
   ctl.querySelector(".who").innerHTML = who;
   const enter = ctl.querySelector('[data-a="enter"]'), leave = ctl.querySelector('[data-a="leave"]');
@@ -409,10 +422,12 @@ function mccRender(st, fetchedAt) {
   mccRenderAlive(op ? s : null);
   mccRenderPasses(sat ? st.passes || [] : [], op, sim);
   mccRenderControlLog(st.control_log || []);
+  mccRenderVisitors(st.visitors || []);
 
   if (sat) { mccSyncCesium(sim, fetchedAt); mccOrbitSync(sim); }
   else mccOrbitClear();
   mccOvTick(sat ? sim : null);           // orbit view and ORBIT tab (mcc_orbit.js)
+  mccClockHint();
 }
 
 // Sign-of-life check (operator only): countdown to sign-out, tab title as a hint
@@ -457,6 +472,28 @@ function mccRenderPasses(list, op, sim) {
       + (mnv ? `<span>${shift(p)}</span>` : "") + "</div>";
   }).join("");
 }
+
+// Visitors: everyone with McSim Lab open (callsign or "Guest N"), collapsed: only the count
+const MCC_ROLE = { operator: "in control", mcc: "control room", map: "map" };
+function mccRenderVisitors(list) {
+  const key = JSON.stringify(list);
+  if (key === mcc.visitorKey) return;        // only on change, otherwise <details> collapses while reading
+  mcc.visitorKey = key;
+  const box = mcc.view.ctl.querySelector(".visitors");
+  box.hidden = !list.length;
+  const inMcc = list.filter((v) => v.role !== "map").length;
+  box.querySelector("summary").innerHTML = `<span class="h">Visitors</span> ${list.length} online · ${inMcc} in the control room`;
+  box.querySelector(".list").innerHTML = list.map((v) =>
+    `<div${v.me ? ' class="me"' : ""}>${mccEsc(v.name)}${v.me ? " (you)" : ""} · `
+    + `${v.role === "queued" ? `queue ${v.queue_pos}` : MCC_ROLE[v.role] || mccEsc(v.role)}`
+    + ` · since ${new Date(v.since * 1000).toISOString().slice(11, 16)} UTC</div>`).join("");
+}
+
+// Map page without the control room: say hello every 30 s, so the visitor list knows this tab
+function mccHello() { if (mccWrap.hidden) mccApi("hello").catch(() => {}); }
+mccHello();
+setInterval(mccHello, 30000);
+addEventListener("pagehide", () => navigator.sendBeacon("/api/mcc/bye", JSON.stringify({ visitor: MCC_VISITOR })));
 
 // Control log: who took control last (top line), the last 5 take-overs when expanded
 function mccRenderControlLog(lg) {
@@ -584,6 +621,26 @@ function mccSyncCesium(sim, fetchedAt) {
     else mcc.view.log("Note: the satellite is not in the scene, compute passes for it");
   }
 }
+
+// Tooltip on the Cesium clock: who may change the time. With the control room open and a satellite loaded, Cesium
+// follows the simulator (mccSyncCesium), so changes on the clock itself last only until the next poll.
+// The clock's own buttons keep their Cesium tooltips (play, pause, faster …), this one shows on the dial.
+function mccClockHint() {
+  const sim = mcc.st?.sim, s = mcc.st?.session;
+  let hint;
+  if (mccWrap.hidden || !sim?.satellite) {
+    hint = "Clock of your view: play, pause and speed only change what you see. With the control room open, "
+      + "the time follows the simulator, and only the person in control can change it.";
+  } else if (s?.role === "operator") {
+    hint = "You are in control: the time follows the simulator. Change it in the control room (speed, ⏮/⏭ Pass, Go, Now) "
+      + "or with the 1× and clock buttons here. Changes on this clock are reset within a second.";
+  } else {
+    hint = `The time follows the simulator. Only the person in control${s?.operator ? ` (${s.operator})` : ""} can change it, `
+      + "changes on this clock are reset within a second.";
+  }
+  viewer.animation.container.title = hint;
+}
+mccClockHint();
 
 // 1× button on the Cesium clock. With the control room the simulation clock sets the pace (Cesium follows it),
 // so there it sets the simulation speed to 1×; otherwise only the Cesium clock.

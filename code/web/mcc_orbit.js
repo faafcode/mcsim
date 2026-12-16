@@ -273,3 +273,53 @@ function mccOvTick(sim) {
   }
   mccOvSyncBoxes();
 }
+
+// --- Clicked orbit element: highlight it and mark the point its value refers to ---
+// Cesium's green selection box stays for satellites. For the orbit view's lines it would sit at the middle of the
+// line (for the line of nodes: in the Earth's center) and say nothing. Instead: thicker line, bigger point,
+// label on a dark background, and a white dot where the value comes from.
+const MCC_OV_ORIGIN = {                 // entity -> point (TEME) the value refers to
+  "ov-p-peri": () => mccOv.g?.peri, "ov-p-apsides": () => mccOv.g?.peri, "ov-p-apo": () => mccOv.g?.apo,
+  "ov-p-nodes": () => mccOv.g?.asc, "ov-p-asc": () => mccOv.g?.asc, "ov-p-dsc": () => mccOv.g?.dsc,
+  "ov-p-inc": () => mccOv.g?.asc, "ov-p-inc-eq": () => mccOv.g?.asc, "ov-p-inc-orb": () => mccOv.g?.asc,  // vertex of i
+  "ov-p-raan": () => mccOv.g && Cesium.Cartesian3.ZERO,   // vertex of Ω: the Earth's center
+  "ov-p-equator": () => mccOv.g && Cesium.Cartesian3.ZERO, "ov-p-aries": () => mccOv.g && Cesium.Cartesian3.ZERO,
+  "ov-p-r": (t) => mccOvNow(t)?.pos, "ov-p-v": (t) => mccOvNow(t)?.pos, "ov-sim": (t) => mccOvNow(t)?.pos,
+};
+const mccOvHl = { e: null, undo: [] };
+
+function mccOvSelect(e) {
+  const id = e ? String(e.id) : "";
+  if (id === "ov-origin") { viewer.selectedEntity = mccOvHl.e; return; }   // the dot itself is not an element
+  for (const f of mccOvHl.undo) f();
+  mccOvHl.undo = [];
+  mccOvHl.e = null;
+  viewer.entities.removeById("ov-origin");
+  const ov = id.startsWith("ov-");
+  viewer.selectionIndicator.container.style.display = ov ? "none" : "";
+  if (!ov) return;
+  mccOvHl.e = e;
+  const t = viewer.clock.currentTime;
+  const set = (graphics, key, value) => {          // change a property and remember the old value
+    const old = graphics[key];
+    graphics[key] = value;
+    mccOvHl.undo.push(() => { graphics[key] = old; });
+  };
+  let color = MCC_OV_GREEN;
+  if (e.label) {
+    color = e.label.fillColor?.getValue(t) || color;
+    set(e.label, "font", "bold 15px sans-serif");
+    set(e.label, "showBackground", true);
+    set(e.label, "backgroundColor", Cesium.Color.BLACK.withAlpha(0.75));
+    set(e.label, "backgroundPadding", new Cesium.Cartesian2(8, 5));
+  }
+  if (e.polyline) set(e.polyline, "width", e.polyline.width.getValue(t) * 2.5);
+  if (e.point) set(e.point, "pixelSize", e.point.pixelSize.getValue(t) * 1.6);
+  const origin = MCC_OV_ORIGIN[id];
+  if (origin) {
+    viewer.entities.add({ id: "ov-origin", position: mccOvPos(origin), point: {
+      pixelSize: 10, color: Cesium.Color.WHITE, outlineColor: color, outlineWidth: 3,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY } });   // also visible inside the Earth (center)
+  }
+}
+viewer.selectedEntityChanged.addEventListener(mccOvSelect);

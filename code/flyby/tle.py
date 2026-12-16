@@ -19,6 +19,9 @@ MAX_AGE_S = 2 * 3600          # 2 hours: this is how often CelesTrak updates the
 PAUSE_FILE = DATA_DIR / ".celestrak_pause"
 PAUSE_HTTP_S = 3600           # after an error response (403, 404, 50x …) do not ask again for 1 h
 PAUSE_NET_S = 600             # after a timeout/connection error do not ask again for 10 min
+BUDGET_N, BUDGET_S = 30, 600  # at most 30 new CelesTrak queries per 10 min, whatever visitors ask for
+                              # (one favorites request can name 25 satellites)
+_recent: list[float] = []     # times of the last queries
 
 _ts = load.timescale()
 
@@ -46,9 +49,14 @@ def _fetch(query: str, cache: Path) -> Path:
     if cache.exists() and time.time() - cache.stat().st_mtime < MAX_AGE_S:
         return cache
     until = _paused_until()
-    if time.time() < until:
+    now = time.time()
+    _recent[:] = [t for t in _recent if now - t < BUDGET_S]
+    if now < until:
         err = f"CelesTrak queries paused until {time.strftime('%H:%M', time.gmtime(until))} UTC (after an error)"
+    elif len(_recent) >= BUDGET_N:
+        err = f"more than {BUDGET_N} CelesTrak queries in {BUDGET_S // 60} min, try again later"
     else:
+        _recent.append(now)
         cache.parent.mkdir(parents=True, exist_ok=True)
         req = urllib.request.Request(GP_URL.format(query=query), headers={"User-Agent": "mc-sim/0.1"})
         err = None
@@ -57,6 +65,7 @@ def _fetch(query: str, cache: Path) -> Path:
                 with urllib.request.urlopen(req, timeout=15) as r:
                     body = r.read().decode()
                 if "No GP data found" in body or not body.strip():
+                    cache.write_text("")      # remember "unknown" for MAX_AGE_S, do not ask again
                     raise ValueError(f"CelesTrak does not know '{query}'")
                 cache.write_text(body)
                 return cache
@@ -98,10 +107,30 @@ def load_group(group: str) -> list[EarthSatellite]:
     return parse_tle_file(_fetch(f"GROUP={group}", DATA_DIR / f"group_{group}.tle"))
 
 
+def _from_group_cache(norad: int) -> EarthSatellite | None:
+    """The satellite from an already downloaded, still fresh group (data/group_*.tle). Saves a CelesTrak query,
+    e.g. for favorites that were starred in a group's pass list."""
+    for f in sorted(DATA_DIR.glob("group_*.tle")):
+        if time.time() - f.stat().st_mtime >= MAX_AGE_S:
+            continue
+        lines = [l.rstrip() for l in f.read_text().splitlines() if l.strip()]
+        for i in range(0, len(lines) - 2, 3):
+            l1 = lines[i + 1]
+            if l1.startswith("1 ") and l1[2:7].strip().isdigit() and int(l1[2:7]) == norad:
+                sat = EarthSatellite(l1, lines[i + 2], lines[i].strip(), _ts)
+                sat.tle_lines = (l1, lines[i + 2])
+                return sat
+    return None
+
+
 def load_satellite(ident: str) -> EarthSatellite:
     """Single satellite by NORAD catalog number (e.g. '25544') or name ('ISS (ZARYA)')."""
     if ident.isdigit():
-        sats = parse_tle_file(_fetch(f"CATNR={ident}", DATA_DIR / f"catnr_{ident}.tle"))
+        cache = DATA_DIR / f"catnr_{ident}.tle"
+        fresh = cache.exists() and time.time() - cache.stat().st_mtime < MAX_AGE_S
+        if not fresh and (sat := _from_group_cache(int(ident))):
+            return sat
+        sats = parse_tle_file(_fetch(f"CATNR={ident}", cache))
     else:
         safe = "".join(c if c.isalnum() else "_" for c in ident)
         sats = parse_tle_file(_fetch(f"NAME={urllib.request.quote(ident)}",

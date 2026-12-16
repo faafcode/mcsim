@@ -39,6 +39,32 @@ let selectedSat = null;  // only set while the user has a satellite selected
 let currentPlan = null;  // last answer from /api/plan
 let skyPass = null;      // pass currently shown in the sky plot
 
+// --- Favorites: ☆ at a satellite (pass list, selected satellite), kept in this browser (localStorage).
+// "★ Favorites" in the group list computes the passes of exactly these satellites (server: /api/plan?sats=…).
+const FAV_KEY = "mcsimFavorites", FAV_MAX = 25;   // FAV_MAX as MAX_FAVS in flyby/server.py
+let favs = (() => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; } })();
+const favOption = form.group.querySelector('option[value="favorites"]');
+const isFav = (id) => favs.some((f) => f.id === id);
+
+function toggleFav(id, name) {
+  if (isFav(id)) favs = favs.filter((f) => f.id !== id);
+  else if (favs.length >= FAV_MAX) return setStatus(`At most ${FAV_MAX} favorites`, true);
+  else favs.push({ id, name });
+  localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+  refreshFavs();
+}
+/** Stars (☆/★) everywhere and the count in the group list. */
+function refreshFavs() {
+  favOption.textContent = `★ Favorites (${favs.length})`;
+  favOption.title = favs.map((f) => f.name).join(", ");
+  for (const b of document.querySelectorAll("button.fav[data-id]")) {
+    const on = isFav(Number(b.dataset.id));
+    b.textContent = on ? "★" : "☆";
+    b.classList.toggle("on", on);
+    b.title = on ? "Remove from favorites" : "Add to favorites";
+  }
+}
+
 // --- Form -> /api/plan -> load CZML ---
 form.addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -46,7 +72,10 @@ form.addEventListener("submit", async (ev) => {
   const params = new URLSearchParams();
   for (const k of ["lat", "lon", "hours", "min_el", "max_sats"]) if (fd.get(k) !== "") params.set(k, fd.get(k));
   if (fd.get("sat").trim()) params.set("sat", fd.get("sat").trim());
-  else params.set("group", fd.get("group"));
+  else if (fd.get("group") === "favorites") {
+    if (!favs.length) return setStatus("No favorites yet: click ☆ next to a satellite", true);
+    params.set("sats", favs.map((f) => f.id).join(","));
+  } else params.set("group", fd.get("group"));
 
   setStatus("");
   showProgress("queue", 0, 0, "starting …");
@@ -124,10 +153,16 @@ async function showPlan({ plan, czml }) {
   viewer.dataSources.removeAll(true);
   await viewer.dataSources.add(ds);
   viewer.clockTrackedDataSource = ds;          // take clock/timeline from the CZML "document"
+  // Start at now in real time (1×): the plan begins when the server computed it, a few seconds ago
+  const now = Cesium.JulianDate.now();
+  if (Cesium.JulianDate.lessThan(viewer.clock.startTime, now) && Cesium.JulianDate.lessThan(now, viewer.clock.stopTime)) {
+    viewer.clock.currentTime = now;
+  }
   viewer.clock.shouldAnimate = true;
   viewer.timeline.zoomTo(viewer.clock.startTime, viewer.clock.stopTime);
 
   station = ds.entities.getById("station") || null;
+  updatePin();                                 // the pin gives way to the ground station
   viewer.selectedEntity = undefined;           // new scene: nothing selected
   const first = plan.passes[0] || null;
   const firstSatId = first ? first.norad_id : plan.satellites[0]?.norad_id;
@@ -153,7 +188,7 @@ function renderPasses(plan, ds) {
     const aos = new Date(p.aos);
     const dur = `${Math.floor(p.duration_s / 60)}:${String(p.duration_s % 60).padStart(2, "0")}`;
     const extra = p.co_orbiting ? ` (+${p.co_orbiting.length})` : "";
-    tr.innerHTML = `<td>${esc(p.sat_name)}${extra}</td>
+    tr.innerHTML = `<td><button type="button" class="fav" data-id="${p.norad_id}">☆</button>${esc(p.sat_name)}${extra}</td>
       <td>${aos.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
           ${aos.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</td>
       <td>${dur}</td><td>${p.max_el_deg.toFixed(1)}°</td>`;
@@ -171,8 +206,12 @@ function renderPasses(plan, ds) {
         Cesium.JulianDate.fromIso8601(p.aos), -60, new Cesium.JulianDate());
       viewer.clock.shouldAnimate = true;
     });
+    const star = tr.querySelector("button.fav");     // star: only (un)mark, no selection, no time jump
+    star.addEventListener("click", (e) => { e.stopPropagation(); toggleFav(p.norad_id, p.sat_name); });
+    star.addEventListener("dblclick", (e) => e.stopPropagation());
     tbody.appendChild(tr);
   });
+  refreshFavs();
 }
 
 function esc(s) {
@@ -182,6 +221,8 @@ function esc(s) {
 // --- Selection: only a clicked satellite (or one picked in the pass list) counts ---
 viewer.selectedEntityChanged.addEventListener((e) => {
   selectedSat = e && e.id.startsWith("sat-") ? e : null;
+  liveFav.dataset.id = selectedSat ? selectedSat.id.slice(4) : "";
+  refreshFavs();
   showTle();
   if (!selectedSat) tbody.querySelectorAll("tr").forEach((r) => r.classList.remove("active"));
 });
@@ -267,6 +308,9 @@ function updateTleAge(t) {
 
 // --- Live values in the side panel, only with a selected satellite ---
 const liveBox = document.getElementById("live");
+const liveFav = document.getElementById("live-fav");
+liveFav.addEventListener("click", () => { if (selectedSat) toggleFav(Number(selectedSat.id.slice(4)), selectedSat.name); });
+refreshFavs();
 viewer.clock.onTick.addEventListener((clock) => {
   const t = clock.currentTime;
   const sp = selectedSat?.position?.getValue(t);
@@ -402,14 +446,104 @@ function updateSkyplot(t) {
 viewer.clock.onTick.addEventListener((clock) => updateSkyplot(clock.currentTime));
 form.min_el.addEventListener("change", () => { skyPass = null; });  // redraw the ring
 
-// --- Right-click on the globe sets lat/lon in the form ---
-new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((click) => {
-  const cart = viewer.camera.pickEllipsoid(click.position);
-  if (!cart) return;
+// --- Location pin: the lat/lon fields are the source, the pin on the map shows them ---
+// Set it: click the pin button, then click on the map; or drag the pin onto the map; or right-click on the globe.
+// Small pin as an SVG image, drawn at twice the size for sharp edges and shown at 16 × 23 px.
+const pinBtn = document.getElementById("pin");
+const pinLabel = pinBtn.querySelector("span");
+const PIN_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='68' viewBox='0 0 24 34'>"
+  + "<path d='M12 1.5A10.5 10.5 0 0 0 1.5 12c0 7.8 10.5 20.5 10.5 20.5S22.5 19.8 22.5 12A10.5 10.5 0 0 0 12 1.5z'"
+  + " fill='#e61e1e' stroke='white' stroke-width='1.6'/><circle cx='12' cy='12' r='3.8' fill='white'/></svg>";
+const pinEntity = viewer.entities.add({
+  id: "pin", name: "Selected location", show: false,
+  billboard: {
+    image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PIN_SVG)}`,
+    width: 16, height: 23,
+    verticalOrigin: Cesium.VerticalOrigin.BOTTOM,          // the tip of the pin sits on the location
+  },
+});
+
+/** Shows the pin where the lat/lon fields point. Hidden when a field is empty or out of range, and while it stands
+ *  on the computed ground station (the red point with its label marks the place then). */
+function updatePin() {
+  const lat = parseFloat(form.lat.value), lon = parseFloat(form.lon.value);
+  const ok = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const site = currentPlan?.site;
+  const atStation = !!site && Math.abs(site.lat - lat) < 1e-4 && Math.abs(site.lon - lon) < 1e-4;
+  pinEntity.show = ok && !atStation;
+  if (ok) {
+    pinEntity.position = Cesium.Cartesian3.fromDegrees(lon, lat);
+    pinEntity.description = `lat ${lat.toFixed(4)}°, lon ${lon.toFixed(4)}°`;
+  }
+}
+
+/** Screen position (CSS pixels on the canvas) -> lat/lon fields + pin. false if the click missed the Earth. */
+function setLocationAt(screenPos) {
+  const cart = viewer.camera.pickEllipsoid(screenPos);   // point on the WGS84 ellipsoid under the cursor
+  if (!cart) return false;
   const c = Cesium.Cartographic.fromCartesian(cart);
   form.lat.value = Cesium.Math.toDegrees(c.latitude).toFixed(4);
   form.lon.value = Cesium.Math.toDegrees(c.longitude).toFixed(4);
-}, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+  updatePin();
+  setStatus(`Location set · press "Compute passes"`);
+  return true;
+}
+
+// Click mode: the next left click on the map sets the location. The viewer's own left click (select an entity)
+// is put aside for that one click, so it does not select a satellite at the same time.
+const clickHandler = viewer.screenSpaceEventHandler;
+let savedLeftClick = null;
+function armPin(on) {
+  if (on === !!savedLeftClick) return;
+  if (on) {
+    savedLeftClick = clickHandler.getInputAction(Cesium.ScreenSpaceEventType.LEFT_CLICK) || (() => {});
+    clickHandler.setInputAction((click) => { if (setLocationAt(click.position)) armPin(false); },
+      Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  } else {
+    clickHandler.setInputAction(savedLeftClick, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    savedLeftClick = null;
+  }
+  pinBtn.classList.toggle("armed", on);
+  viewer.container.classList.toggle("pin-armed", on);
+  pinLabel.textContent = on ? "Click on the map … (Esc cancels)" : "Set location on map";
+}
+pinBtn.addEventListener("click", () => armPin(!savedLeftClick));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") armPin(false); });
+
+// Drag and drop: drag the pin button onto the map
+let pinDragging = false;
+pinBtn.addEventListener("dragstart", (e) => {
+  pinDragging = true;
+  e.dataTransfer.setData("text/plain", "pin");
+  e.dataTransfer.effectAllowed = "copy";
+});
+pinBtn.addEventListener("dragend", () => { pinDragging = false; });
+viewer.container.addEventListener("dragover", (e) => {
+  if (!pinDragging) return;
+  e.preventDefault();                  // allows the drop here
+  e.dataTransfer.dropEffect = "copy";
+});
+viewer.container.addEventListener("drop", (e) => {
+  if (!pinDragging) return;
+  e.preventDefault();
+  const r = viewer.scene.canvas.getBoundingClientRect();
+  setLocationAt(new Cesium.Cartesian2(e.clientX - r.left, e.clientY - r.top));
+  armPin(false);
+});
+
+// Right-click on the globe: shortcut, sets the location directly
+new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction(
+  (click) => setLocationAt(click.position), Cesium.ScreenSpaceEventType.RIGHT_CLICK);
+
+// ✕: no location, only satellites (no passes)
+document.getElementById("pin-clear").addEventListener("click", () => {
+  form.lat.value = form.lon.value = "";
+  armPin(false);
+  updatePin();
+});
+form.lat.addEventListener("input", updatePin);
+form.lon.addEventListener("input", updatePin);
+updatePin();
 
 // On load, compute once with the default values
 form.requestSubmit();

@@ -82,15 +82,29 @@ def merge_co_orbiting(passes: list[Pass], tol_s: int = 20) -> list[Pass]:
 
 def build_plan(lat: float | None, lon: float | None, alt_m: float = 0.0, sat: str | None = None,
                group: str = "stations", hours: float = 24, min_el: float = 10,
-               merge: bool = True, max_sats: int | None = None, progress=None) -> dict:
+               merge: bool = True, max_sats: int | None = None, progress=None,
+               sat_list: list[str] | None = None) -> dict:
     """Complete prediction as a dict (JSON-ready). lat/lon None = satellite only, no passes.
 
     max_sats: keep only the N satellites with the earliest passes (scene and pass list).
     progress: optional function progress(phase, done, total, text) for progress displays.
+    sat_list: several satellites by NORAD number (the favorites) instead of a group; all of them stay in the scene.
     """
     report = progress or (lambda *a: None)
-    report("tle", 0, 0, sat or group)
-    sats = [tle.load_satellite(sat)] if sat else tle.load_group(group)
+    if sat_list:
+        sats, missing = [], []
+        for i, n in enumerate(sat_list):
+            report("tle", i, len(sat_list), n)
+            try:
+                sats.append(tle.load_satellite(n))
+            except (RuntimeError, ValueError) as e:   # one unknown or unreachable satellite does not stop the rest
+                missing.append(n)
+                print(f"[plan] {n} skipped: {e}")
+        if not sats:
+            raise RuntimeError(f"No TLE for any of {', '.join(missing)}")
+    else:
+        report("tle", 0, 0, sat or group)
+        sats = [tle.load_satellite(sat)] if sat else tle.load_group(group)
     t0 = ts.now()
     t1 = ts.from_datetime(t0.utc_datetime() + timedelta(hours=hours))
     passes: list[Pass] = []
@@ -118,7 +132,7 @@ def build_plan(lat: float | None, lon: float | None, alt_m: float = 0.0, sat: st
         "checked": len(sats),
         "satellites": [{"name": s.name, "norad_id": s.model.satnum, "tle": list(s.tle_lines),
                         "epoch_utc": s.epoch.utc_iso()}
-                       for s in sats if sat or s.model.satnum in used],
+                       for s in sats if sat or sat_list or s.model.satnum in used],
         "passes": [asdict(x) for x in passes],
     }
 
