@@ -234,7 +234,7 @@ class ControlRoom:
     GONE_S = 150      # this long without a poll = browser closed (background tabs may poll only once a minute)
     CMD_GAP_S = 0.5   # at least this much time between two actions
     TIME_BACK_S, TIME_AHEAD_S = 86400, 7 * 86400   # range for ⏮/⏭ Pass, like the time input in server.py
-    CALLSIGN = re.compile(r"[A-Z0-9][A-Z0-9_-]{1,11}")   # callsign: 2–12 characters, e.g. FABI or OPS-1
+    CALLSIGN = re.compile(r"[A-Z0-9][A-Z0-9_-]{1,11}")   # callsign: 2–12 characters, e.g. OPERATOR or OPS-1
     LOG_KEEP = 20     # keep this many entries in the control log
     VISITORS_MAX = 300                                 # visitor list: more open tabs are not listed (memory)
     VISITOR_ID = re.compile(r"[A-Za-z0-9]{8,32}")      # random id per browser tab, made by the browser
@@ -277,7 +277,7 @@ class ControlRoom:
         """Check and normalize a callsign (upper case). No sign-in with a password: just a name."""
         cs = str(text or "").strip().upper()
         if not cls.CALLSIGN.fullmatch(cs):
-            raise ValueError("Callsign: 2 to 12 characters, A–Z, 0–9, - or _ (e.g. FABI or OPS-1)")
+            raise ValueError("Callsign: 2 to 12 characters, A–Z, 0–9, - or _ (e.g. OPERATOR or OPS-1)")
         return cs
 
     def _load_log(self) -> list[dict]:
