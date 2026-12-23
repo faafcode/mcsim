@@ -8,6 +8,7 @@ Usage: python tests/test_handover.py
 """
 import json
 import math
+import random
 import re
 import sys
 import threading
@@ -23,6 +24,7 @@ from tests.test_circle import ISS, fix  # noqa: E402
 
 TLE = [ISS[0], fix(ISS[1]), fix(ISS[2])]
 LAT, LON = 48.7654, 9.1234                         # a place that must not appear anywhere
+NOW = 1704139200.0                                 # 1 Jan 2024 20:00 UTC, near the epoch of the TLE: no pass over Munich for 12 h
 OTHER = dict(norad=25544, lat=-33.9249, lon=18.4241, min_el=10.0)
 results = []
 
@@ -78,8 +80,10 @@ def main():
     bridge = Bridge(sim)
     M.ControlRoom._loop = lambda self: None        # no background: step() does the same once
     M.ControlRoom.CMD_GAP_S = 0
-    now = [time.time()]
+    now = [NOW]                                    # fixed, otherwise a real pass at the time of the test changes the results
     M.time.time = lambda: now[0]
+    rnd = random.Random(1)                         # the same "random" circles in every run
+    M.random.SystemRandom = lambda: rnd
     room = M.ControlRoom(bridge, M.SimClient(f"http://127.0.0.1:{ctl.server_port}"), lambda n: TLE, log=logs.append,
                          on_wipe=S.cache_clear)
 
@@ -96,9 +100,11 @@ def main():
         room._check_session()
 
     def place_in(x) -> list:
-        """Everything in the text that gives away the station: the place itself, also rounded to 0.01°."""
+        """Everything in the text that gives away the station: the place itself, also rounded to 3 or 2 decimals.
+        Compares whole numbers: another value that only begins with the same digits is not a trace of the place."""
         text = x if isinstance(x, str) else json.dumps(x, default=str)
-        return re.findall(r"48\.76\d*|48\.77\d*|9\.12\d*", text)
+        return [m for m in re.findall(r"\d+\.\d+", text)
+                if any(abs(float(m) - v) < 0.00015 or float(m) in (round(v, 3), round(v, 2)) for v in (LAT, LON))]
 
     # ---- During a session ----------------------------------------------------------------------------------------
     a = room.enter(None, dict(norad=25544, lat=LAT, lon=LON, min_el=10.0, time=now[0]), "ALPHA")
