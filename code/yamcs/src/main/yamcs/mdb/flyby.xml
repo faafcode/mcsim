@@ -1,0 +1,2162 @@
+<?xml version="1.0" ?>
+<!--
+This file was generated with Yamcs PyMDB.
+See https://docs.yamcs.org/pymdb/
+-->
+<SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20180204" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204 https://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd" name="flyby">
+  <TelemetryMetaData>
+    <ParameterTypeSet>
+      <EnumeratedParameterType name="ack_opcode">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="PING"/>
+          <Enumeration value="1" label="DEPLOY_PANELS"/>
+          <Enumeration value="2" label="STOW_PANELS"/>
+          <Enumeration value="3" label="THRUSTER_FIRE"/>
+          <Enumeration value="4" label="SET_TX"/>
+          <Enumeration value="5" label="SET_MODE"/>
+          <Enumeration value="6" label="REBOOT_OBC"/>
+          <Enumeration value="7" label="PROP_PREPARE"/>
+          <Enumeration value="8" label="BURN_SCHEDULE"/>
+          <Enumeration value="9" label="BURN_CANCEL"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="ack_reason">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="SAFE_MODE"/>
+          <Enumeration value="2" label="NO_PROPELLANT"/>
+          <Enumeration value="3" label="LOW_POWER"/>
+          <Enumeration value="4" label="BUSY"/>
+          <Enumeration value="5" label="INVALID_ARG"/>
+          <Enumeration value="6" label="UNKNOWN_OPCODE"/>
+          <Enumeration value="7" label="PREP_COLD"/>
+          <Enumeration value="8" label="INVALID_TIME"/>
+          <Enumeration value="9" label="NO_BURN"/>
+          <Enumeration value="10" label="NO_THRUSTER"/>
+          <Enumeration value="11" label="NOT_APPLICABLE"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="ack_result">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="EXECUTED"/>
+          <Enumeration value="2" label="REJECTED"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <IntegerParameterType name="ack_tc_seq" signed="false" sizeInBits="16">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <FloatParameterType name="altitude" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <IntegerParameterType name="aos_in" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <EnumeratedParameterType name="att_mode">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="SUN"/>
+          <Enumeration value="1" label="SLEW"/>
+          <Enumeration value="2" label="BURN"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="battery_soc" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">%</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+        <DefaultAlarm minViolations="1">
+          <StaticAlarmRanges>
+            <WarningRange minInclusive="30"/>
+            <CriticalRange minInclusive="15"/>
+          </StaticAlarmRanges>
+        </DefaultAlarm>
+      </FloatParameterType>
+      <FloatParameterType name="battery_voltage" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">V</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <IntegerParameterType name="boot_count" signed="false" sizeInBits="16">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <FloatParameterType name="burn_countdown" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="burn_direction">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="PROGRADE"/>
+          <Enumeration value="1" label="RETROGRADE"/>
+          <Enumeration value="2" label="NORMAL"/>
+          <Enumeration value="3" label="ANTINORMAL"/>
+          <Enumeration value="4" label="RADIAL_OUT"/>
+          <Enumeration value="5" label="RADIAL_IN"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="burn_duration" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="burn_dv_act" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m/s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="burn_dv_plan" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m/s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="burn_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="IDLE"/>
+          <Enumeration value="1" label="ARMED"/>
+          <Enumeration value="2" label="SLEW"/>
+          <Enumeration value="3" label="FIRING"/>
+          <Enumeration value="4" label="RETURN"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <AggregateParameterType name="ccsds_packet_id">
+        <MemberList>
+          <Member name="version" typeRef="ccsds_packet_id__version"/>
+          <Member name="type" typeRef="ccsds_packet_id__type">
+            <LongDescription>
+Used to distinguish telemetry (or reporting) packets from
+telecommand (or requesting) packets.
+
+Note that some systems, notably the International Space System,
+use a different convention where 0=core and 1=payload.
+</LongDescription>
+          </Member>
+          <Member name="secondary_header" typeRef="ccsds_packet_id__secondary_header"/>
+          <Member name="apid" typeRef="ccsds_packet_id__apid"/>
+        </MemberList>
+      </AggregateParameterType>
+      <IntegerParameterType name="ccsds_packet_id__version" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="3" encoding="unsigned"/>
+      </IntegerParameterType>
+      <EnumeratedParameterType name="ccsds_packet_id__type">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="TM"/>
+          <Enumeration value="1" label="TC"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <BooleanParameterType name="ccsds_packet_id__secondary_header" zeroStringValue="Not Present" oneStringValue="Present">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+      </BooleanParameterType>
+      <IntegerParameterType name="ccsds_packet_id__apid" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="11" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ccsds_packet_length" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">Octets</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <AggregateParameterType name="ccsds_packet_sequence">
+        <MemberList>
+          <Member name="group_flags" typeRef="ccsds_packet_sequence__group_flags"/>
+          <Member name="source_sequence_count" typeRef="ccsds_packet_sequence__source_sequence_count"/>
+        </MemberList>
+      </AggregateParameterType>
+      <EnumeratedParameterType name="ccsds_packet_sequence__group_flags">
+        <IntegerDataEncoding sizeInBits="2" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="Continuation"/>
+          <Enumeration value="1" label="First"/>
+          <Enumeration value="2" label="Last"/>
+          <Enumeration value="3" label="Standalone"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <IntegerParameterType name="ccsds_packet_sequence__source_sequence_count" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="14" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <FloatParameterType name="delta_v" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m/s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="dev_along" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="dev_cross" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="dev_radial" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="dev_total" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="dv_remaining" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m/s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <IntegerParameterType name="error_count" signed="false" sizeInBits="16">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <FloatParameterType name="gs_azimuth" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="gs_elevation" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="gs_link">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NO_LINK"/>
+          <Enumeration value="1" label="LINK"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="gs_range" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="last_burn_result">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="COMPLETED"/>
+          <Enumeration value="2" label="CANCELLED"/>
+          <Enumeration value="3" label="ABORT_SAFE"/>
+          <Enumeration value="4" label="ABORT_COLD"/>
+          <Enumeration value="5" label="ABORT_POWER"/>
+          <Enumeration value="6" label="PROP_DEPLETED"/>
+          <Enumeration value="7" label="ABORT_REBOOT"/>
+          <Enumeration value="8" label="ABORT_REWIND"/>
+        </EnumerationList>
+        <DefaultAlarm minViolations="1" defaultAlarmLevel="normal">
+          <EnumerationAlarmList>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="ABORT_SAFE"/>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="ABORT_COLD"/>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="ABORT_POWER"/>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="PROP_DEPLETED"/>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="ABORT_REBOOT"/>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="ABORT_REWIND"/>
+          </EnumerationAlarmList>
+        </DefaultAlarm>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="last_tc">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="PING"/>
+          <Enumeration value="2" label="DEPLOY_PANELS"/>
+          <Enumeration value="3" label="STOW_PANELS"/>
+          <Enumeration value="4" label="THRUSTER_FIRE"/>
+          <Enumeration value="5" label="SET_TX"/>
+          <Enumeration value="6" label="SET_MODE"/>
+          <Enumeration value="7" label="REBOOT_OBC"/>
+          <Enumeration value="8" label="PROP_PREPARE"/>
+          <Enumeration value="9" label="BURN_SCHEDULE"/>
+          <Enumeration value="10" label="BURN_CANCEL"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="last_tc_result">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="EXECUTED"/>
+          <Enumeration value="2" label="REJECTED"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="latitude" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="load_power" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">W</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="longitude" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <IntegerParameterType name="los_in" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <StringParameterType name="mcc_operator"/>
+      <IntegerParameterType name="mnv_count" signed="false" sizeInBits="16">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <StringParameterType name="next_aos"/>
+      <StringParameterType name="next_contact">
+        <StringDataEncoding encoding="US-ASCII">
+          <SizeInBits>
+            <Fixed>
+              <FixedValue>192</FixedValue>
+            </Fixed>
+            <TerminationChar>00</TerminationChar>
+          </SizeInBits>
+        </StringDataEncoding>
+      </StringParameterType>
+      <StringParameterType name="next_los"/>
+      <EnumeratedParameterType name="obc_mode">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="SAFE"/>
+          <Enumeration value="1" label="NOMINAL"/>
+        </EnumerationList>
+        <DefaultAlarm minViolations="1" defaultAlarmLevel="normal">
+          <EnumerationAlarmList>
+            <EnumerationAlarm alarmLevel="warning" enumerationLabel="SAFE"/>
+          </EnumerationAlarmList>
+        </DefaultAlarm>
+      </EnumeratedParameterType>
+      <FloatParameterType name="orb_apogee" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="orb_inc" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="orb_perigee" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+        <DefaultAlarm minViolations="1">
+          <StaticAlarmRanges>
+            <WarningRange minInclusive="250"/>
+            <CriticalRange minInclusive="180"/>
+          </StaticAlarmRanges>
+        </DefaultAlarm>
+      </FloatParameterType>
+      <FloatParameterType name="orb_period" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">min</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="panel_angle" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="panel_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="STOWED"/>
+          <Enumeration value="1" label="DEPLOYING"/>
+          <Enumeration value="2" label="DEPLOYED"/>
+          <Enumeration value="3" label="STOWING"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <StringParameterType name="pass01_aos"/>
+      <StringParameterType name="pass01_dur"/>
+      <StringParameterType name="pass01_maxel"/>
+      <StringParameterType name="pass01_sat"/>
+      <StringParameterType name="pass02_aos"/>
+      <StringParameterType name="pass02_dur"/>
+      <StringParameterType name="pass02_maxel"/>
+      <StringParameterType name="pass02_sat"/>
+      <StringParameterType name="pass03_aos"/>
+      <StringParameterType name="pass03_dur"/>
+      <StringParameterType name="pass03_maxel"/>
+      <StringParameterType name="pass03_sat"/>
+      <StringParameterType name="pass04_aos"/>
+      <StringParameterType name="pass04_dur"/>
+      <StringParameterType name="pass04_maxel"/>
+      <StringParameterType name="pass04_sat"/>
+      <StringParameterType name="pass05_aos"/>
+      <StringParameterType name="pass05_dur"/>
+      <StringParameterType name="pass05_maxel"/>
+      <StringParameterType name="pass05_sat"/>
+      <StringParameterType name="pass06_aos"/>
+      <StringParameterType name="pass06_dur"/>
+      <StringParameterType name="pass06_maxel"/>
+      <StringParameterType name="pass06_sat"/>
+      <StringParameterType name="pass07_aos"/>
+      <StringParameterType name="pass07_dur"/>
+      <StringParameterType name="pass07_maxel"/>
+      <StringParameterType name="pass07_sat"/>
+      <StringParameterType name="pass08_aos"/>
+      <StringParameterType name="pass08_dur"/>
+      <StringParameterType name="pass08_maxel"/>
+      <StringParameterType name="pass08_sat"/>
+      <StringParameterType name="pass09_aos"/>
+      <StringParameterType name="pass09_dur"/>
+      <StringParameterType name="pass09_maxel"/>
+      <StringParameterType name="pass09_sat"/>
+      <StringParameterType name="pass10_aos"/>
+      <StringParameterType name="pass10_dur"/>
+      <StringParameterType name="pass10_maxel"/>
+      <StringParameterType name="pass10_sat"/>
+      <IntegerParameterType name="pkt_count" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="pkt_time" signed="false" sizeInBits="64">
+        <UnitSet>
+          <Unit form="calibrated">ms</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="64" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <StringParameterType name="plan_info"/>
+      <FloatParameterType name="prep_min" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">°C</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="prep_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="OFF"/>
+          <Enumeration value="1" label="ON"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="prep_temp" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">°C</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="prop_isp" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="prop_mass" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">kg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="prop_profile">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="COLD_GAS"/>
+          <Enumeration value="2" label="HPGP_1N"/>
+          <Enumeration value="3" label="MONO_HYD"/>
+          <Enumeration value="4" label="HALL"/>
+          <Enumeration value="5" label="ION"/>
+          <Enumeration value="6" label="BIPROP_GEO"/>
+          <Enumeration value="7" label="SPACECRAFT"/>
+          <Enumeration value="8" label="STATION"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="prop_ready">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NOT_READY"/>
+          <Enumeration value="1" label="READY"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <EnumeratedParameterType name="prop_ready_reason">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="NONE"/>
+          <Enumeration value="1" label="NO_THRUSTER"/>
+          <Enumeration value="2" label="SAFE_MODE"/>
+          <Enumeration value="3" label="BUSY"/>
+          <Enumeration value="4" label="NO_PROPELLANT"/>
+          <Enumeration value="5" label="LOW_POWER"/>
+          <Enumeration value="6" label="PREP_COLD"/>
+          <Enumeration value="7" label="REBOOT"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="prop_thrust" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">N</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="propellant" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">%</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+        <DefaultAlarm minViolations="1">
+          <StaticAlarmRanges>
+            <WarningRange minInclusive="10"/>
+            <CriticalRange minInclusive="3"/>
+          </StaticAlarmRanges>
+        </DefaultAlarm>
+      </FloatParameterType>
+      <StringParameterType name="sat_name">
+        <StringDataEncoding encoding="US-ASCII">
+          <SizeInBits>
+            <Fixed>
+              <FixedValue>192</FixedValue>
+            </Fixed>
+            <TerminationChar>00</TerminationChar>
+          </SizeInBits>
+        </StringDataEncoding>
+      </StringParameterType>
+      <IntegerParameterType name="sat_norad" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <FloatParameterType name="sc_mass" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">kg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="sim_speed" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">x</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <StringParameterType name="sim_utc">
+        <StringDataEncoding encoding="US-ASCII">
+          <SizeInBits>
+            <Fixed>
+              <FixedValue>160</FixedValue>
+            </Fixed>
+            <TerminationChar>00</TerminationChar>
+          </SizeInBits>
+        </StringDataEncoding>
+      </StringParameterType>
+      <FloatParameterType name="solar_power" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">W</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <EnumeratedParameterType name="sunlit">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="ECLIPSE"/>
+          <Enumeration value="1" label="SUNLIT"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <IntegerParameterType name="tc_count" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <EnumeratedParameterType name="thruster_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="OFF"/>
+          <Enumeration value="1" label="FIRING"/>
+          <Enumeration value="2" label="PAUSED"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <FloatParameterType name="tle_apogee" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="tle_inc" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="tle_perigee" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">km</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <FloatParameterType name="tle_period" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">min</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatParameterType>
+      <IntegerParameterType name="tm_count" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <EnumeratedParameterType name="tx_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="OFF"/>
+          <Enumeration value="1" label="ON"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <IntegerParameterType name="uptime_s" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <StringParameterType name="wall_utc">
+        <StringDataEncoding encoding="US-ASCII">
+          <SizeInBits>
+            <Fixed>
+              <FixedValue>160</FixedValue>
+            </Fixed>
+            <TerminationChar>00</TerminationChar>
+          </SizeInBits>
+        </StringDataEncoding>
+      </StringParameterType>
+    </ParameterTypeSet>
+    <ParameterSet>
+      <Parameter name="ack_opcode" parameterTypeRef="ack_opcode" shortDescription="Acknowledged command">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ack_reason" parameterTypeRef="ack_reason" shortDescription="Reason for rejection">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ack_result" parameterTypeRef="ack_result" shortDescription="Result">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ack_tc_seq" parameterTypeRef="ack_tc_seq" shortDescription="CCSDS sequence counter of the acknowledged command">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="altitude" parameterTypeRef="altitude" shortDescription="Orbit altitude">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="aos_in" parameterTypeRef="aos_in" shortDescription="Time to the next contact (AOS), 0 in contact">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="att_mode" parameterTypeRef="att_mode" shortDescription="Attitude: SUN = solar arrays to the Sun, SLEW = turning, BURN = burn attitude">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="battery_soc" parameterTypeRef="battery_soc" shortDescription="Battery state of charge">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="battery_voltage" parameterTypeRef="battery_voltage" shortDescription="Battery voltage">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="boot_count" parameterTypeRef="boot_count" shortDescription="Number of reboots">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_countdown" parameterTypeRef="burn_countdown" shortDescription="Time to ignition">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_direction" parameterTypeRef="burn_direction" shortDescription="Thrust direction of the scheduled or last maneuver">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_duration" parameterTypeRef="burn_duration" shortDescription="Burn duration of the scheduled or last maneuver">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_dv_act" parameterTypeRef="burn_dv_act" shortDescription="Achieved delta-v of the maneuver">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_dv_plan" parameterTypeRef="burn_dv_plan" shortDescription="Planned delta-v of the maneuver">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="burn_state" parameterTypeRef="burn_state" shortDescription="Maneuver: IDLE, ARMED (time tag), SLEW, FIRING, RETURN">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_id" parameterTypeRef="ccsds_packet_id" shortDescription="First word of the primary CCSDS header">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_length" parameterTypeRef="ccsds_packet_length">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_sequence" parameterTypeRef="ccsds_packet_sequence" shortDescription="Second word of the primary CCSDS header">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="delta_v" parameterTypeRef="delta_v" shortDescription="Delta-v achieved so far (sum of all burns)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="dev_along" parameterTypeRef="dev_along" shortDescription="Distance along-track (+ = ahead of the TLE position)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="dev_cross" parameterTypeRef="dev_cross" shortDescription="Distance cross-track (+ = towards the orbit normal)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="dev_radial" parameterTypeRef="dev_radial" shortDescription="Distance radial (+ = higher than TLE orbit)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="dev_total" parameterTypeRef="dev_total" shortDescription="Distance simulated orbit to TLE orbit">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="dv_remaining" parameterTypeRef="dv_remaining" shortDescription="Remaining delta-v budget with the propellant left (rocket equation)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="error_count" parameterTypeRef="error_count" shortDescription="Number of rejected commands and errors">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="gs_azimuth" parameterTypeRef="gs_azimuth" shortDescription="Azimuth of the satellite as seen from the station">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="gs_elevation" parameterTypeRef="gs_elevation" shortDescription="Elevation of the satellite above the station">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="gs_link" parameterTypeRef="gs_link" shortDescription="Radio link to the ground station">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="gs_range" parameterTypeRef="gs_range" shortDescription="Distance station–satellite">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="last_burn_result" parameterTypeRef="last_burn_result" shortDescription="Result of the last maneuver">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="last_tc" parameterTypeRef="last_tc" shortDescription="Last command received">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="last_tc_result" parameterTypeRef="last_tc_result" shortDescription="Result of the last command">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="latitude" parameterTypeRef="latitude" shortDescription="Geographic latitude of the sub-satellite point">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="load_power" parameterTypeRef="load_power" shortDescription="Consumption of all loads">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="longitude" parameterTypeRef="longitude" shortDescription="Geographic longitude of the sub-satellite point">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="los_in" parameterTypeRef="los_in" shortDescription="Time to the end of contact (LOS), 0 without contact">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="mcc_operator" parameterTypeRef="mcc_operator" shortDescription="Who is in control in the control room">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="mnv_count" parameterTypeRef="mnv_count" shortDescription="Number of burns since loading">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="next_aos" parameterTypeRef="next_aos" shortDescription="Next AOS of the simulated satellite (UTC), during a pass: IN PASS">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="next_contact" parameterTypeRef="next_contact" shortDescription="Contact countdown as text, e.g. AOS in 00:12:34">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="next_los" parameterTypeRef="next_los" shortDescription="LOS of the current or next pass (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="obc_mode" parameterTypeRef="obc_mode" shortDescription="Operating mode of the on-board computer">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="orb_apogee" parameterTypeRef="orb_apogee" shortDescription="Apogee height, simulated orbit (mean elements)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="orb_inc" parameterTypeRef="orb_inc" shortDescription="Inclination, simulated orbit">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="orb_perigee" parameterTypeRef="orb_perigee" shortDescription="Perigee height, simulated orbit (mean elements)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="orb_period" parameterTypeRef="orb_period" shortDescription="Orbital period, simulated orbit">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="panel_angle" parameterTypeRef="panel_angle" shortDescription="Deployment angle, 0 = stowed, 90 = deployed">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="panel_state" parameterTypeRef="panel_state" shortDescription="State of the solar arrays">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass01_aos" parameterTypeRef="pass01_aos" shortDescription="Pass list row 1: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass01_dur" parameterTypeRef="pass01_dur" shortDescription="Pass list row 1: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass01_maxel" parameterTypeRef="pass01_maxel" shortDescription="Pass list row 1: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass01_sat" parameterTypeRef="pass01_sat" shortDescription="Pass list row 1: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass02_aos" parameterTypeRef="pass02_aos" shortDescription="Pass list row 2: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass02_dur" parameterTypeRef="pass02_dur" shortDescription="Pass list row 2: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass02_maxel" parameterTypeRef="pass02_maxel" shortDescription="Pass list row 2: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass02_sat" parameterTypeRef="pass02_sat" shortDescription="Pass list row 2: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass03_aos" parameterTypeRef="pass03_aos" shortDescription="Pass list row 3: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass03_dur" parameterTypeRef="pass03_dur" shortDescription="Pass list row 3: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass03_maxel" parameterTypeRef="pass03_maxel" shortDescription="Pass list row 3: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass03_sat" parameterTypeRef="pass03_sat" shortDescription="Pass list row 3: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass04_aos" parameterTypeRef="pass04_aos" shortDescription="Pass list row 4: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass04_dur" parameterTypeRef="pass04_dur" shortDescription="Pass list row 4: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass04_maxel" parameterTypeRef="pass04_maxel" shortDescription="Pass list row 4: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass04_sat" parameterTypeRef="pass04_sat" shortDescription="Pass list row 4: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass05_aos" parameterTypeRef="pass05_aos" shortDescription="Pass list row 5: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass05_dur" parameterTypeRef="pass05_dur" shortDescription="Pass list row 5: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass05_maxel" parameterTypeRef="pass05_maxel" shortDescription="Pass list row 5: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass05_sat" parameterTypeRef="pass05_sat" shortDescription="Pass list row 5: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass06_aos" parameterTypeRef="pass06_aos" shortDescription="Pass list row 6: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass06_dur" parameterTypeRef="pass06_dur" shortDescription="Pass list row 6: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass06_maxel" parameterTypeRef="pass06_maxel" shortDescription="Pass list row 6: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass06_sat" parameterTypeRef="pass06_sat" shortDescription="Pass list row 6: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass07_aos" parameterTypeRef="pass07_aos" shortDescription="Pass list row 7: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass07_dur" parameterTypeRef="pass07_dur" shortDescription="Pass list row 7: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass07_maxel" parameterTypeRef="pass07_maxel" shortDescription="Pass list row 7: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass07_sat" parameterTypeRef="pass07_sat" shortDescription="Pass list row 7: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass08_aos" parameterTypeRef="pass08_aos" shortDescription="Pass list row 8: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass08_dur" parameterTypeRef="pass08_dur" shortDescription="Pass list row 8: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass08_maxel" parameterTypeRef="pass08_maxel" shortDescription="Pass list row 8: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass08_sat" parameterTypeRef="pass08_sat" shortDescription="Pass list row 8: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass09_aos" parameterTypeRef="pass09_aos" shortDescription="Pass list row 9: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass09_dur" parameterTypeRef="pass09_dur" shortDescription="Pass list row 9: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass09_maxel" parameterTypeRef="pass09_maxel" shortDescription="Pass list row 9: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass09_sat" parameterTypeRef="pass09_sat" shortDescription="Pass list row 9: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass10_aos" parameterTypeRef="pass10_aos" shortDescription="Pass list row 10: AOS (UTC)">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass10_dur" parameterTypeRef="pass10_dur" shortDescription="Pass list row 10: duration">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass10_maxel" parameterTypeRef="pass10_maxel" shortDescription="Pass list row 10: max. elevation">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pass10_sat" parameterTypeRef="pass10_sat" shortDescription="Pass list row 10: satellite">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="pkt_count" parameterTypeRef="pkt_count" shortDescription="Packet counter">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="pkt_time" parameterTypeRef="pkt_time" shortDescription="Time stamp of the packet (ms since 1970, simulation time)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="plan_info" parameterTypeRef="plan_info" shortDescription="Ground station and time of the last pass list">
+        <ParameterProperties dataSource="local" persistence="true"/>
+      </Parameter>
+      <Parameter name="prep_min" parameterTypeRef="prep_min" shortDescription="Minimum temperature to fire (profile without preparation: 0)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prep_state" parameterTypeRef="prep_state" shortDescription="Heater for the burn preparation (PROP_PREPARE)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prep_temp" parameterTypeRef="prep_temp" shortDescription="Temperature of the part heated before a burn (catalyst bed, cathode, valves)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_isp" parameterTypeRef="prop_isp" shortDescription="Specific impulse of the propulsion">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_mass" parameterTypeRef="prop_mass" shortDescription="Propellant mass">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_profile" parameterTypeRef="prop_profile" shortDescription="Propulsion profile (flyby/propulsion.py)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_ready" parameterTypeRef="prop_ready" shortDescription="Thruster ready to fire at once (otherwise Yamcs locks THRUSTER_FIRE)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_ready_reason" parameterTypeRef="prop_ready_reason" shortDescription="Why not ready to fire">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="prop_thrust" parameterTypeRef="prop_thrust" shortDescription="Nominal thrust of the propulsion">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="propellant" parameterTypeRef="propellant" shortDescription="Propellant left">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sat_name" parameterTypeRef="sat_name" shortDescription="Name of the simulated satellite (from the TLE)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sat_norad" parameterTypeRef="sat_norad" shortDescription="NORAD number of the simulated satellite">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sc_mass" parameterTypeRef="sc_mass" shortDescription="Total mass of the satellite">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sim_speed" parameterTypeRef="sim_speed" shortDescription="Speed of the simulation (0 = paused)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sim_utc" parameterTypeRef="sim_utc" shortDescription="Simulation time (UTC)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="solar_power" parameterTypeRef="solar_power" shortDescription="Power of the solar arrays">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="sunlit" parameterTypeRef="sunlit" shortDescription="Illumination">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tc_count" parameterTypeRef="tc_count" shortDescription="Commands received">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="thruster_state" parameterTypeRef="thruster_state" shortDescription="Thruster (PAUSED: electric burn waits in the Earth's shadow)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tle_apogee" parameterTypeRef="tle_apogee" shortDescription="Apogee height according to the TLE">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tle_inc" parameterTypeRef="tle_inc" shortDescription="Inclination according to the TLE">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tle_perigee" parameterTypeRef="tle_perigee" shortDescription="Perigee height according to the TLE">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tle_period" parameterTypeRef="tle_period" shortDescription="Orbital period according to the TLE">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tm_count" parameterTypeRef="tm_count" shortDescription="TM packets sent">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="tx_state" parameterTypeRef="tx_state" shortDescription="Transmitter">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="uptime_s" parameterTypeRef="uptime_s" shortDescription="Time since the last boot">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="wall_utc" parameterTypeRef="wall_utc" shortDescription="Real time of the simulator computer (UTC)">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+    </ParameterSet>
+    <ContainerSet>
+      <SequenceContainer name="ack" abstract="false">
+        <EntryList>
+          <ParameterRefEntry parameterRef="ack_opcode">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ack_tc_seq">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ack_result">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ack_reason">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="flyby_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>102</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="ccsds_space_packet" abstract="true" shortDescription="CCSDS 133.0-B-1 Space Packet">
+        <LongDescription>
+Represents a Space Packet as defined in CCSDS 133.0-B-1
+
+The first 6 bytes of a Space Packet are known as the
+"Primary Header".
+</LongDescription>
+        <BinaryEncoding>
+          <SizeInBits>
+            <FixedValue>48</FixedValue>
+          </SizeInBits>
+        </BinaryEncoding>
+        <EntryList>
+          <ParameterRefEntry parameterRef="ccsds_packet_id">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ccsds_packet_sequence">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ccsds_packet_length">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+      </SequenceContainer>
+      <SequenceContainer name="flyby_packet" abstract="true" shortDescription="Common secondary header: time + packet counter">
+        <EntryList>
+          <ParameterRefEntry parameterRef="pkt_time">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="pkt_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="ccsds_space_packet"/>
+      </SequenceContainer>
+      <SequenceContainer name="gs" abstract="false">
+        <EntryList>
+          <ParameterRefEntry parameterRef="gs_link">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="gs_elevation">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="gs_azimuth">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="gs_range">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sat_norad">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sat_name">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="mnv_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="dev_total">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="dev_radial">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="dev_along">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="dev_cross">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="orb_apogee">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="orb_perigee">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="orb_inc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="orb_period">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tle_apogee">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tle_perigee">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tle_inc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tle_period">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sim_utc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="wall_utc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sim_speed">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="aos_in">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="los_in">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="next_contact">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="flyby_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>50</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="hk" abstract="false">
+        <EntryList>
+          <ParameterRefEntry parameterRef="obc_mode">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="uptime_s">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="boot_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="error_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="battery_soc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="battery_voltage">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="solar_power">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="load_power">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="panel_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="panel_angle">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="thruster_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="propellant">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_mass">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sc_mass">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="delta_v">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="dv_remaining">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_profile">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_thrust">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_isp">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_ready">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prop_ready_reason">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prep_temp">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prep_min">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="prep_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="att_mode">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_direction">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_duration">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_countdown">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_dv_plan">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="burn_dv_act">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="last_burn_result">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tx_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tm_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="tc_count">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="last_tc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="last_tc_result">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="latitude">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="longitude">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="altitude">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="sunlit">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="flyby_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>100</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+    </ContainerSet>
+  </TelemetryMetaData>
+  <CommandMetaData>
+    <ArgumentTypeSet>
+      <AbsoluteTimeArgumentType name="BURN_SCHEDULE__exec_time">
+        <Encoding offset="0" scale="1" units="seconds">
+          <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+        </Encoding>
+        <ReferenceTime>
+          <Epoch>UNIX</Epoch>
+        </ReferenceTime>
+      </AbsoluteTimeArgumentType>
+      <IntegerArgumentType name="BURN_SCHEDULE__duration_s" signed="false" sizeInBits="16">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+        <ValidRangeSet validRangeAppliesToCalibrated="true">
+          <ValidRange minInclusive="1" maxInclusive="21600"/>
+        </ValidRangeSet>
+      </IntegerArgumentType>
+      <EnumeratedArgumentType name="BURN_SCHEDULE__direction">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="PROGRADE"/>
+          <Enumeration value="1" label="RETROGRADE"/>
+          <Enumeration value="2" label="NORMAL"/>
+          <Enumeration value="3" label="ANTINORMAL"/>
+          <Enumeration value="4" label="RADIAL_OUT"/>
+          <Enumeration value="5" label="RADIAL_IN"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
+      <EnumeratedArgumentType name="PROP_PREPARE__state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="OFF"/>
+          <Enumeration value="1" label="ON"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
+      <EnumeratedArgumentType name="SET_MODE__mode">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="SAFE"/>
+          <Enumeration value="1" label="NOMINAL"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
+      <EnumeratedArgumentType name="SET_TX__state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="OFF"/>
+          <Enumeration value="1" label="ON"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
+      <IntegerArgumentType name="THRUSTER_FIRE__duration_s" signed="false" sizeInBits="16">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+        <ValidRangeSet validRangeAppliesToCalibrated="true">
+          <ValidRange minInclusive="1" maxInclusive="21600"/>
+        </ValidRangeSet>
+      </IntegerArgumentType>
+      <EnumeratedArgumentType name="THRUSTER_FIRE__direction">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="PROGRADE"/>
+          <Enumeration value="1" label="RETROGRADE"/>
+          <Enumeration value="2" label="NORMAL"/>
+          <Enumeration value="3" label="ANTINORMAL"/>
+          <Enumeration value="4" label="RADIAL_OUT"/>
+          <Enumeration value="5" label="RADIAL_IN"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
+      <BooleanArgumentType name="ccsds_space_packet__ccsds_secondary_header" zeroStringValue="Not Present" oneStringValue="Present">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+      </BooleanArgumentType>
+      <IntegerArgumentType name="ccsds_space_packet__ccsds_apid" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="11" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerArgumentType>
+      <IntegerArgumentType name="flyby_tc__opcode" signed="false" sizeInBits="8">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+      </IntegerArgumentType>
+    </ArgumentTypeSet>
+    <MetaCommandSet>
+      <MetaCommand name="BURN_CANCEL" abstract="false" shortDescription="Cancel a scheduled or running maneuver">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="9"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="BURN_CANCEL">
+          <EntryList/>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <ORedConditions>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="burn_state" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>ARMED</Value>
+                </Condition>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="burn_state" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>SLEW</Value>
+                </Condition>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="burn_state" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>FIRING</Value>
+                </Condition>
+              </ORedConditions>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="BURN_SCHEDULE" abstract="false" shortDescription="Schedule a time-tagged burn: runs on board, even without contact">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="8"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="exec_time" argumentTypeRef="BURN_SCHEDULE__exec_time" shortDescription="Ignition time (UTC)"/>
+          <Argument name="duration_s" argumentTypeRef="BURN_SCHEDULE__duration_s" shortDescription="Burn duration (limited on board per propulsion profile)"/>
+          <Argument name="direction" argumentTypeRef="BURN_SCHEDULE__direction" shortDescription="Thrust direction relative to the orbit"/>
+        </ArgumentList>
+        <CommandContainer name="BURN_SCHEDULE">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="exec_time">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="duration_s">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="direction">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <ORedConditions>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="prop_ready_reason" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>NONE</Value>
+                </Condition>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="prop_ready_reason" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>LOW_POWER</Value>
+                </Condition>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="prop_ready_reason" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>PREP_COLD</Value>
+                </Condition>
+              </ORedConditions>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="vital"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="DEPLOY_PANELS" abstract="false" shortDescription="Deploy the solar arrays">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="1"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="DEPLOY_PANELS">
+          <EntryList/>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="panel_state" useCalibratedValue="true"/>
+                <ComparisonOperator>!=</ComparisonOperator>
+                <Value>DEPLOYED</Value>
+              </Condition>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="PING" abstract="false" shortDescription="Sign of life, changes nothing">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="0"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="PING">
+          <EntryList/>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="PROP_PREPARE" abstract="false" shortDescription="Burn preparation: heater for catalyst bed, cathode or valves (depending on the propulsion)">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="7"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="state" argumentTypeRef="PROP_PREPARE__state" shortDescription="Heater"/>
+        </ArgumentList>
+        <CommandContainer name="PROP_PREPARE">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="state">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="prep_min" useCalibratedValue="true"/>
+                <ComparisonOperator>&gt;</ComparisonOperator>
+                <Value>0</Value>
+              </Condition>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="REBOOT_OBC" abstract="false" shortDescription="Reboot the on-board computer">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="6"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="REBOOT_OBC">
+          <EntryList/>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="critical" reasonForWarning="10 s without telemetry, then SAFE mode, heaters off, a running maneuver is aborted"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="SET_MODE" abstract="false" shortDescription="Set the operating mode">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="5"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="mode" argumentTypeRef="SET_MODE__mode" shortDescription="Mode"/>
+        </ArgumentList>
+        <CommandContainer name="SET_MODE">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="mode">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="vital"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="SET_TX" abstract="false" shortDescription="Switch the transmitter on or off">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="4"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="state" argumentTypeRef="SET_TX__state" shortDescription="Transmitter"/>
+        </ArgumentList>
+        <CommandContainer name="SET_TX">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="state">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal" reasonForWarning="Transmitter off: no more telemetry and no acknowledgements until SET_TX ON is sent (blind)"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="STOW_PANELS" abstract="false" shortDescription="Stow the solar arrays">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="2"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <CommandContainer name="STOW_PANELS">
+          <EntryList/>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="panel_state" useCalibratedValue="true"/>
+                <ComparisonOperator>!=</ComparisonOperator>
+                <Value>STOWED</Value>
+              </Condition>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="THRUSTER_FIRE" abstract="false" shortDescription="Fire now: slew into burn attitude, burn, slew back">
+        <BaseMetaCommand metaCommandRef="flyby_tc">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="opcode" argumentValue="3"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="duration_s" argumentTypeRef="THRUSTER_FIRE__duration_s" shortDescription="Burn duration (limited on board per propulsion profile)"/>
+          <Argument name="direction" argumentTypeRef="THRUSTER_FIRE__direction" shortDescription="Thrust direction relative to the orbit"/>
+        </ArgumentList>
+        <CommandContainer name="THRUSTER_FIRE">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="duration_s">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="direction">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="flyby_tc"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="prop_ready" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>READY</Value>
+              </Condition>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="vital"/>
+        <VerifierSet>
+          <CompleteVerifier>
+            <AncillaryDataSet>
+              <AncillaryData name="yamcs.onSuccess">SUCCESS</AncillaryData>
+              <AncillaryData name="yamcs.onFail">FAIL</AncillaryData>
+              <AncillaryData name="yamcs.onTimeout">FAIL</AncillaryData>
+            </AncillaryDataSet>
+            <CustomAlgorithm name="Unnamed">
+              <AlgorithmText language="java-expression">
+if (tc_seq == null || ack_seq == null || result == null) return null;
+if (tc_seq.getEngValue().toLong() != ack_seq.getEngValue().toLong()) return null;
+String r = result.getEngValue().toString();
+if ("EXECUTED".equals(r)) return Boolean.TRUE;
+if (!"REJECTED".equals(r)) return null;
+Object why = reason == null ? null : reason.getEngValue();
+return new org.yamcs.commanding.VerificationResult(false, "rejected on board: " + why, why);
+</AlgorithmText>
+              <InputSet>
+                <InputParameterInstanceRef parameterRef="/yamcs/cmdHist/ccsds-seqcount" instance="0" inputName="tc_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_tc_seq" instance="0" inputName="ack_seq"/>
+                <InputParameterInstanceRef parameterRef="ack_result" instance="0" inputName="result"/>
+                <InputParameterInstanceRef parameterRef="ack_reason" instance="0" inputName="reason"/>
+              </InputSet>
+            </CustomAlgorithm>
+            <CheckWindow timeToStartChecking="PT0S" timeToStopChecking="PT5S" timeWindowIsRelativeTo="commandRelease"/>
+          </CompleteVerifier>
+        </VerifierSet>
+      </MetaCommand>
+      <MetaCommand name="ccsds_space_packet" abstract="true" shortDescription="CCSDS 133.0-B-1 Space Packet">
+        <LongDescription>
+Represents a Space Packet as defined in CCSDS 133.0-B-1
+
+The first 6 bytes of a Space Packet are known as the
+"Primary Header".
+</LongDescription>
+        <ArgumentList>
+          <Argument name="ccsds_secondary_header" argumentTypeRef="ccsds_space_packet__ccsds_secondary_header"/>
+          <Argument name="ccsds_apid" argumentTypeRef="ccsds_space_packet__ccsds_apid"/>
+        </ArgumentList>
+        <CommandContainer name="ccsds_space_packet">
+          <EntryList>
+            <FixedValueEntry binaryValue="00" sizeInBits="3" name="ccsds_version">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="01" sizeInBits="1" name="ccsds_type">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <ArgumentRefEntry argumentRef="ccsds_secondary_header">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="ccsds_apid">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <FixedValueEntry binaryValue="03" sizeInBits="2" name="ccsds_group_flags">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="0000" sizeInBits="14" name="ccsds_source_sequence_count" shortDescription="Value set by Yamcs during link post-processing">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="0000" sizeInBits="16" name="ccsds_packet_length" shortDescription="Value set by Yamcs during link post-processing">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+          </EntryList>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
+      <MetaCommand name="flyby_tc" abstract="true">
+        <BaseMetaCommand metaCommandRef="ccsds_space_packet">
+          <ArgumentAssignmentList>
+            <ArgumentAssignment argumentName="ccsds_secondary_header" argumentValue="Not Present"/>
+            <ArgumentAssignment argumentName="ccsds_apid" argumentValue="101"/>
+          </ArgumentAssignmentList>
+        </BaseMetaCommand>
+        <ArgumentList>
+          <Argument name="opcode" argumentTypeRef="flyby_tc__opcode"/>
+        </ArgumentList>
+        <CommandContainer name="flyby_tc">
+          <EntryList>
+            <ArgumentRefEntry argumentRef="opcode">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+          <BaseContainer containerRef="ccsds_space_packet"/>
+        </CommandContainer>
+        <TransmissionConstraintList>
+          <TransmissionConstraint timeOut="PT0S">
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="gs_link" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>LINK</Value>
+              </Condition>
+            </BooleanExpression>
+          </TransmissionConstraint>
+        </TransmissionConstraintList>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
+    </MetaCommandSet>
+  </CommandMetaData>
+</SpaceSystem>

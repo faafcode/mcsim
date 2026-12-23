@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>McSim Lab · McSim (Mission Control Simulation)</title>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <!-- CesiumJS: local copy from ./setup.sh (web/vendor/cesium/), otherwise the jsDelivr CDN.
+       Pinned version, keep in step with VERSION in setup.sh. -->
+  <link rel="stylesheet" href="vendor/cesium/Widgets/widgets.css">
+  <script src="vendor/cesium/Cesium.js"></script>
+  <script>
+    if (!window.Cesium) {   // setup.sh not run: load the same version from the CDN
+      // Cesium otherwise takes its base URL (Workers/, Assets/) from the first <script> named Cesium.js,
+      // i.e. the missing vendor/ copy above, and rendering stops with "[object Object]".
+      window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"><\/script>');
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mcc.css">
+</head>
+<body>
+  <div id="cesium"></div>
+
+  <aside id="panel">
+    <h1><span class="badge"><span class="logo-box"><img class="logo" src="img/wordmark.svg" alt="McSim" width="76" height="44"><span id="version" class="ver"></span></span><span class="name">Laboratory
+      <span class="sub">Mission Control Simulation</span></span></span>
+      <button id="panel-toggle" type="button" title="Collapse the pass list" aria-expanded="true">«</button></h1>
+    <form id="form">
+      <div class="place-row">
+        <label class="place" title="Find a place by name (OpenStreetMap Nominatim). Enter or 🔍 searches, then pick one of the results">Place
+          <span class="place-box"><input id="place-q" type="search" placeholder="e.g. Paris, Eiffel Tower" autocomplete="off">
+            <button id="place-go" type="button" title="Search (OpenStreetMap Nominatim)">🔍</button></span></label>
+        <ul id="place-results" hidden></ul>
+      </div>
+      <div class="row">
+        <label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" value="48.137"></label>
+        <label>Longitude <input name="lon" type="number" step="any" min="-180" max="180" value="11.575"></label>
+        <label title="Height above sea level, looked up when you pick a place on the map (Copernicus DEM via Open-Meteo), editable">Height (m)
+          <input name="alt" type="number" step="1" min="-500" max="9000" placeholder="0"></label>
+      </div>
+      <div class="pin-row">
+        <button id="pin" type="button" draggable="true"
+                title="Ground station: click the pin, then click on the map. Or drag the pin onto the map. Right-click on the globe works too.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z"/></svg>
+          <span>Set location on map</span>
+        </button>
+        <button id="observer-btn" type="button" draggable="true"
+                title="Observer for naked-eye sightings: drag onto the map (or click, then click on the map), then move the mouse to turn it and click to fix its viewing direction. Click the figure later to turn it again.">
+          <svg viewBox="0 0 20 36" aria-hidden="true"><circle cx="10" cy="5" r="3.2"/><path d="M10 9v12M10 12l-6 6M10 12l6 6M10 21l-5 13M10 21l5 13"/></svg>
+          <span>Observer</span>
+        </button>
+        <button id="pin-clear" type="button" title="Remove the location and the observer: only show satellites, no passes">✕</button>
+      </div>
+      <div class="row">
+        <label title="Satellite list from CelesTrak, grouped by purpose">CelesTrak group
+          <select name="group">
+            <option value="stations">Space stations</option>
+            <option value="visual">Brightest (naked eye)</option>
+            <option value="amateur">Amateur radio</option>
+            <option value="weather">Weather</option>
+            <option value="cubesat">CubeSats</option>
+            <option value="favorites">★ Favorites</option>
+          </select>
+        </label>
+        <label>or satellite <input name="sat" placeholder="e.g. 25544"></label>
+      </div>
+      <div class="row">
+        <label>Time span (h) <input name="hours" type="number" min="1" max="72" value="24"></label>
+        <label>Min. elevation (°) <input name="min_el" type="number" min="0" max="80" value="10"></label>
+        <label title="Only show the satellites with the earliest passes (scene and list)">Max. satellites <input name="max_sats" type="number" min="1" max="100" value="25"></label>
+      </div>
+      <label class="check bld" title="Nearby buildings from Overture Maps, otherwise OpenStreetMap (height, or storeys × 3 m) block the view: passes behind houses do not count as visible. Only used for the computation, nothing is drawn. Remembered in this browser">
+        <input name="buildings" type="checkbox"> Nearby buildings block the view (Overture Maps / OpenStreetMap)</label>
+      <div class="row spot-row" id="spot-row">
+        <label title="Where you watch from. Window: only a fan of about 90° out through the nearest wall of your building. Balcony: half the sky, away from the wall. Roof: all round, above your roof. Your own building (the one the pin lies in, or the nearest within 4 m) never blocks the view. Remembered in this browser">Where
+          <select name="spot">
+            <option value="ground">on the ground</option>
+            <option value="window">at a window</option>
+            <option value="balcony">on a balcony</option>
+            <option value="roof">on the roof</option>
+          </select></label>
+        <label title="Storey of the window or balcony, counted from the ground floor (0 = ground floor; basements do not count). The number of storeys of your building is estimated from its height (about 3 m each)">Floor <input name="floor" type="number" min="0" max="200" value="0"></label>
+      </div>
+      <label class="skyclass" title="Light pollution: how bright is your night sky without the Moon? It decides the faintest satellite you can still see. Moon, twilight, haze and the weather forecast are added per pass. Remembered in this browser">Light pollution
+        <select id="sky-class">
+          <option value="dark">dark site (Milky Way bright)</option>
+          <option value="rural">rural</option>
+          <option value="suburban" selected>suburban</option>
+          <option value="bright">bright suburban</option>
+          <option value="city">city</option>
+        </select></label>
+      <button type="submit">Compute passes</button>
+      <span id="status"></span>
+      <div id="progress" hidden>
+        <progress id="progress-bar"></progress>
+        <div id="progress-text"></div>
+      </div>
+    </form>
+
+    <div class="row basemap-row">
+      <label>World options
+        <select id="basemap" title="Map. Latin names: place names in Latin script worldwide (openstreetmap.de, German style). Local script: names as written locally (Cyrillic, Chinese, …). Remembered in this browser">
+          <option value="osm-latin" selected>OpenStreetMap, Latin names (online, detailed when zoomed in)</option>
+          <option value="osm">OpenStreetMap, local script (online, detailed when zoomed in)</option>
+          <option value="ne">Natural Earth (offline, relief)</option>
+        </select>
+      </label>
+      <div class="layers">
+        <label class="check" title="Show or hide the yellow ground tracks of all satellites (remembered in this browser)">
+          <input id="tracks" type="checkbox" checked> Ground tracks</label>
+        <label class="check" title="Compass at the ground station: horizon ring, N/E/S/W and the viewing direction to the selected satellite (remembered in this browser)">
+          <input id="compass" type="checkbox" checked> Compass</label>
+        <label class="check" title="Earth-centered inertial frame: X to the vernal equinox ♈, Z to the north pole, Y completes it (TEME, as the orbit view). Remembered in this browser">
+          <input id="eci" type="checkbox" checked> ECI axes</label>
+        <label class="check" title="Moon orbit and distance, to scale (Cesium draws the Moon itself). Remembered in this browser">
+          <input id="moon" type="checkbox" checked> Moon orbit</label>
+        <label class="check" title="The other 7 planets as direction markers: true direction from the Earth (JPL DE421), distance not to scale, the true one is in the label. With a site also where to look. Remembered in this browser">
+          <input id="planets" type="checkbox" checked> Planets</label>
+      </div>
+    </div>
+
+    <button id="mcc-open" type="button" title="Select a satellite, then take control in the control room">Open control room</button>
+
+    <div id="live" hidden>
+      <div class="live-head"><button id="live-fav" class="fav" type="button">☆</button><div id="live-sat"></div></div>
+      <div id="live-vals"></div>
+      <details id="tle-box">
+        <summary>TLE <span id="tle-epoch"></span></summary>
+        <pre id="tle-lines"></pre>
+      </details>
+      <details id="look" hidden title="Where to look with the naked eye: the visible part of the pass (satellite in sunlight, Sun at least 6° below your horizon). Direction = azimuth from north, height = elevation above the horizon. The compass on the globe shows the same three directions (yellow), the green arrow points at the satellite now.">
+        <summary>Where to look <span id="look-count"></span></summary>
+        <div id="look-what"></div>
+        <table id="look-table"><tbody></tbody></table>
+      </details>
+      <button id="mcc-take" type="button" title="Opens the control room and loads this satellite over your ground station into the simulator. To command it, sign in with a callsign. Commands go through Yamcs, but only during a pass (⏭ Pass). Burns change the simulated orbit (orange), the TLE orbit stays (light blue, dashed). The passes in the control room apply to the simulated orbit.">Command this satellite</button>
+    </div>
+
+    <label class="check vis-only" id="vis-only-row" hidden title="Naked eye: hide passes in daylight or in the Earth's shadow (remembered in this browser)">
+      <input id="vis-only" type="checkbox"> Only visible passes (naked eye) <span id="vis-count"></span></label>
+    <table id="passes" hidden>
+      <thead><tr><th>Satellite</th><th>AOS (local)</th><th>Duration</th><th title="Highest elevation ε of the pass: angle above the horizon, 0° = horizon, 90° = straight up (zenith). The zenith angle θ = 90° − ε">Max ε</th>
+        <th title="Naked-eye visibility: ✦ = satellite in sunlight while your sky is dark (Sun ≤ −6°), with the brightest magnitude where known (smaller = brighter) and the chance to see it. Below: the factors the chance is made of: clouds (cover, rain), air (fog, mist, haze) and sky (light pollution, Moon, twilight). ✧ faint = too faint for your sky. ☀ bright sky = the Sun is less than 6° below the horizon, ● eclipsed = satellite in the Earth's shadow, ◐ twilight = satellite in sunlight only while your sky is too bright">Naked eye</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </aside>
+
+  <!-- "How to": a tab at the top centre, mostly tucked away, opens the help on a green CRT terminal -->
+  <button id="howto-tab" type="button" aria-controls="howto" aria-expanded="false" title="How to use McSim Lab"><img src="img/ufo.svg" alt=""><span class="beam"></span><span class="label">HOW TO</span></button>
+  <div id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="crt">
+      <div class="crt-screen">
+        <div class="crt-head"><span id="howto-title">MCSIM-LAB TERMINAL · HOW TO</span><button type="button" id="howto-close" title="Close (Esc)">✕</button></div>
+        <div class="crt-text">
+          <button type="button" class="crt-sec" aria-expanded="false" aria-controls="howto-more-0">&gt; PASS LIST <span class="crt-more-hint">[more]</span></button>
+          <dl>
+            <dt>Click a pass</dt><dd>choose it for the sky plot and Where to look</dd>
+            <dt>Double-click</dt><dd>jump to just before AOS. With the control room open, the time follows the simulator</dd>
+          </dl>
+          <div class="crt-more" id="howto-more-0" hidden>
+            <h4>Columns</h4>
+            <ul>
+              <li>Satellite: ☆ marks a favourite, +n counts objects flying along, for example docked ships</li>
+              <li>AOS: when it rises, in your local time</li>
+              <li>Duration of the pass</li>
+              <li>Max ε: highest elevation above the horizon</li>
+              <li>Naked eye: can you see it, and how likely</li>
+            </ul>
+            <h4>Options</h4>
+            <ul>
+              <li>Only visible passes: hides everything you cannot see with the naked eye</li>
+              <li>Location: where your browser says you are, if you allow it (otherwise Munich). Or search a place by name, type latitude and longitude, or use Set location and Observer on the map</li>
+              <li>Height above sea level</li>
+              <li>A CelesTrak group or one satellite</li>
+              <li>Time span, minimum elevation and how many satellites to list</li>
+              <li>Light pollution: how bright your night sky is. It sets the faintest satellite you can see</li>
+            </ul>
+            <h4>Nearby buildings</h4>
+            <ul>
+              <li>Houses from Overture Maps or OpenStreetMap block the view</li>
+              <li>Ground: you stand on the street</li>
+              <li>Window: you see a 90° fan out of the wall</li>
+              <li>Balcony: you see half of the sky</li>
+              <li>Roof: you see over your own house</li>
+              <li>Floor counts from the ground floor, 0 = ground floor</li>
+            </ul>
+          </div>
+          <button type="button" class="crt-sec" aria-expanded="false" aria-controls="howto-more-1">&gt; GLOBE <span class="crt-more-hint">[more]</span></button>
+          <dl>
+            <dt>Click a satellite</dt><dd>azimuth / zenith from your station</dd>
+            <dt>Click empty space</dt><dd>clear the selection</dd>
+            <dt>Double-click</dt><dd>the camera follows it</dd>
+          </dl>
+          <div class="crt-more" id="howto-more-1" hidden>
+            <ul>
+              <li>Light blue line: the orbit from the TLE</li>
+              <li>World options: map, ground tracks, compass, ECI axes, Moon orbit and planets on or off</li>
+              <li>Legend at the bottom: all colours and lines of the scene</li>
+            </ul>
+            <h4>Observer</h4>
+            <ul>
+              <li>Drag the figure onto the map</li>
+              <li>Move the mouse to turn it, click to fix the view</li>
+              <li>The yellow cone shows where you look. Drag inside it to turn</li>
+              <li>Drag the figure to move it</li>
+            </ul>
+          </div>
+          <button type="button" class="crt-sec" aria-expanded="false" aria-controls="howto-more-2">&gt; WHEN SELECTED <span class="crt-more-hint">[more]</span></button>
+          <dl>
+            <dt>Sky plot</dt><dd>the chosen pass, else the current or next one</dd>
+            <dt>Where to look</dt><dd>start, highest point and end of the visible part</dd>
+          </dl>
+          <div class="crt-more" id="howto-more-2" hidden>
+            <h4>Live panel</h4>
+            <ul>
+              <li>Azimuth, zenith angle, range and altitude</li>
+              <li>The TLE and its age. Orange from 3 days on</li>
+            </ul>
+            <h4>Sky plot</h4>
+            <ul>
+              <li>Edge = horizon, centre = straight up, north at the top</li>
+              <li>Dashed ring: minimum elevation</li>
+              <li>Light grey: blocked by buildings</li>
+              <li>Yellow: the part of the pass you can see</li>
+              <li>Grid: finer rings</li>
+            </ul>
+            <h4>Where to look</h4>
+            <ul>
+              <li>Compass direction</li>
+              <li>Elevation ε: 0° = horizon, 90° = straight up</li>
+              <li>Zenith angle θ = 90° − ε</li>
+              <li>Direction relative to the observer, for example 45° left</li>
+              <li>Countdown to the start</li>
+            </ul>
+          </div>
+          <button type="button" class="crt-sec" aria-expanded="false" aria-controls="howto-more-3">&gt; NAKED EYE <span class="crt-more-hint">[more]</span></button>
+          <dl>
+            <dt>✦ 35 %</dt><dd>chance to see it</dd>
+            <dt>clouds · air · sky</dt><dd>the three factors of that chance</dd>
+            <dt>☀ bright sky</dt><dd>Sun less than 6° below the horizon</dd>
+            <dt>● eclipsed</dt><dd>satellite in the Earth's shadow</dd>
+            <dt>◐ twilight</dt><dd>satellite in sunlight only while your sky is still too bright</dd>
+          </dl>
+          <div class="crt-more" id="howto-more-3" hidden>
+            <h4>Visible ✦ means</h4>
+            <ul>
+              <li>the Sun lights the satellite</li>
+              <li>your sky is dark</li>
+              <li>it is above the horizon</li>
+              <li>no house is in the way, otherwise it says houses</li>
+            </ul>
+            <h4>Brightness</h4>
+            <ul>
+              <li>For example −2.8. Smaller = brighter</li>
+              <li>Includes the haze of the air: low satellites look dimmer</li>
+              <li>Aerosols come from the CAMS forecast</li>
+            </ul>
+            <h4>Chance = clouds × air × sky</h4>
+            <ul>
+              <li>Clouds: Open-Meteo forecast, 16 days ahead</li>
+              <li>Low clouds count fully, mid clouds 70 %, high clouds 30 %</li>
+              <li>Rain or snow leave 10 %, a thunderstorm 5 %</li>
+              <li>Air: fog under 1 km = 0 %. Mist under 5 km halves it. Haze dims low passes most</li>
+              <li>Sky: how far the satellite stays above the faintest star your sky shows</li>
+              <li>That limit depends on light pollution, the Moon and twilight</li>
+              <li>1 magnitude brighter than the limit = 100 %, at the limit = 50 %</li>
+              <li>Fainter than that: ✧ faint</li>
+            </ul>
+          </div>
+          <div class="crt-bye">have fun :)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sky plot: the ground station's view of the pass (only with a selected satellite) -->
+  <div id="skyplot" hidden>
+    <div id="sky-title" title="Click to fold or unfold the sky plot"></div>
+    <div id="sky-body">
+    <svg id="sky-svg" viewBox="0 0 260 260" width="260" height="260"></svg>
+    <div id="sky-now"></div>
+    <div id="sky-legend" hidden><span class="sw free"></span>free sky <span class="sw blocked"></span>blocked by buildings</div>
+    <label class="sky-opt" title="Finer grid: elevation every 15°, azimuth every 30° (remembered in this browser)">
+      <input id="sky-grid" type="checkbox"> Grid</label>
+    </div>
+  </div>
+
+  <!-- Coordinate frames at the bottom right: ECI as the base, other frames as overlays (frames.js) -->
+  <div id="frames">
+    <div id="frames-head" title="Coordinate frames as seen from the camera. Base: ECI (TEME, red/green/blue = X/Y/Z). Click to fold">Frames <span>· ECI</span></div>
+    <div id="frames-body">
+      <canvas id="frames-cv" width="200" height="200" title="Drag to turn the view, mouse wheel zooms, double-click follows the main camera again"></canvas>
+      <div class="fr-opts">
+        <label title="Earth-fixed frame: X to 0° longitude on the equator, Z to the north pole. Turns against ECI about Z (remembered in this browser)"><input id="fr-ecef" type="checkbox"><i style="background:#ffb347"></i>ECEF</label>
+        <label title="East-north-up at the site: the local horizon frame (remembered in this browser)"><input id="fr-enu" type="checkbox"><i style="background:#4dd8ff"></i>ENU</label>
+        <label title="The observer figure: F = its viewing direction, L = left, U = up (remembered in this browser)"><input id="fr-obs" type="checkbox"><i style="background:#f2f2f2"></i>Observer</label>
+        <label title="Orbit frame of the selected satellite: R radial (away from the Earth), S along-track, W orbit normal. LVLH uses the same axes with other names and signs (remembered in this browser)"><input id="fr-rsw" type="checkbox"><i style="background:#ff7ad9"></i>RSW</label>
+        <button id="fr-follow" type="button" hidden title="Follow the main camera again (or double-click the triad)">⟲ Camera</button>
+        <label class="fr-pos" title="Off: orientation only, all frames share one origin. On: origins at their true place (Earth centre, site, satellite), to scale (remembered in this browser)"><input id="fr-pos" type="checkbox">Position</label>
+      </div>
+      <div id="frames-ref"></div>
+    </div>
+  </div>
+
+  <!-- Color legend at the bottom, right of the side panel (collapsible). Colors as in flyby/czml.py, web/app.js,
+       web/mcc_app.js and web/mcc_orbit.js -->
+  <details id="legend">
+    <summary>Legend</summary>
+    <div class="lg-head">Pass list (all satellites, from TLE)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="rgb(230,30,30)" stroke="#fff" stroke-width="1.5"/></svg>Ground station</li>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="#fff" stroke="rgb(90,200,255)" stroke-width="1.5"/></svg>Satellite</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(90,200,255)" stroke-width="2.5"/></svg>Orbit from TLE (±½ revolution)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(255,210,40)" stroke-width="2.5"/></svg>Ground track</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(60,255,90)" stroke-width="3.5"/></svg>Radio contact per pass list (above min. elevation)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 3"/></svg>Line of sight to the selected satellite</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#ffd166" stroke-width="2.5" stroke-dasharray="6 3"/></svg>Compass: where the visible pass starts, peaks and ends (naked eye)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><path d="M2 5L28 1L28 9Z" fill="rgba(255,209,102,.3)" stroke="#ffd166"/></svg>Observer's viewing direction (±30°)</li>
+    </ul>
+    <div class="lg-head">Control room (commanded satellite)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#ff9a1f" stroke-width="3"/></svg>Simulated orbit: changes with burns, the passes in the green panel apply to it</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgb(90,200,255)" stroke-width="2.5" stroke-dasharray="6 4"/></svg>Reference orbit without burns (TLE, catalog, never changes)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#fff" stroke-width="2" stroke-dasharray="5 3"/></svg>After a burn: distance between the simulated satellite and the reference (Δ km)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><circle cx="15" cy="5" r="4" fill="orangered" stroke="#fff" stroke-width="1.5"/></svg>Burn location with Δv</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#ff4fe0" stroke-width="5" stroke-linecap="round" opacity="0.9"/></svg>Thrust arc: the thruster fired here (electric: several pieces, paused in Earth's shadow)</li>
+    </ul>
+    <div class="lg-head">Orbit view (inertial, parameters shown)</div>
+    <ul>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#41ff86" stroke-width="2.5" stroke-dasharray="5 3"/></svg>Apsides line, perigee/apogee, inclination</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#c08cff" stroke-width="2.5"/></svg>Line of nodes and RAAN (Ω)</li>
+      <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#bbb" stroke-width="2" stroke-dasharray="5 3"/></svg>Equatorial plane, vernal equinox, position vector r</li>
+    </ul>
+  </details>
+
+  <!-- 1× button above the Cesium clock: speed 1×, the time stays (with the control room: simulation speed 1×) -->
+  <button id="speed1" type="button" title="Speed 1×, the time stays. With the control room open, this sets the simulation speed (only for the person in control). Back to now: the small clock button on the Cesium clock.">1×</button>
+
+  <!-- Control room: green panel at the top right, data from Yamcs via the mc-sim server -->
+  <div id="mcc-wrap" hidden></div>
+
+  <script>
+    // Pass list on the left: collapse to the logo and back, remembered in this browser
+    (() => {
+      const panel = document.getElementById("panel"), btn = document.getElementById("panel-toggle");
+      const set = (c) => {
+        panel.classList.toggle("collapsed", c);
+        btn.textContent = c ? "»" : "«";
+        btn.title = c ? "Show the pass list" : "Collapse the pass list";
+        btn.setAttribute("aria-expanded", String(!c));
+        localStorage.setItem("panelCollapsed", c ? "1" : "");
+      };
+      btn.addEventListener("click", () => set(!panel.classList.contains("collapsed")));
+      set(localStorage.getItem("panelCollapsed") === "1");
+    })();
+  </script>
+  <script src="conditions.js"></script>
+  <script src="logo_loader.js"></script>
+  <script src="app.js"></script>
+  <script src="mcc.js"></script>
+  <script src="mcc_app.js"></script>
+  <script src="mcc_orbit.js"></script>
+  <script src="observer.js"></script>
+  <script src="place_search.js"></script>
+  <script src="frames.js"></script>
+  <script src="sky.js"></script>
+  <script src="howto.js"></script>
+  <script src="geolocate.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Yamcs server for McSim (Mission Control Simulation) as a container (Podman or Docker, amd64 and arm64).
+#   podman build -t flyby-yamcs -f Containerfile .
+# The database src/main/yamcs/mdb/flyby.xml is generated beforehand with  python yamcs/mdb_build.py .
+
+# Stage 1: build the Yamcs bundle with Maven
+FROM docker.io/library/maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+COPY pom.xml .
+COPY src ./src
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -q package \
+ && mkdir /out && tar xzf target/flyby-yamcs-*-bundle.tar.gz -C /out --strip-components=1
+
+# Stage 2: only the Java runtime + bundle (Ubuntu base with glibc, needed for RocksDB)
+FROM docker.io/library/eclipse-temurin:21-jre
+COPY --from=build /out /opt/yamcs
+WORKDIR /opt/yamcs
+RUN useradd --system --uid 10001 yamcs && mkdir /data && chown yamcs /data /opt/yamcs \
+ && chmod 755 /opt/yamcs/bin/yamcsd /opt/yamcs/bin/yamcsadmin
+USER yamcs
+# Keep memory small (Raspberry Pi): 128 MB heap, simple garbage collector, C1 compiler only
+ENV JAVA_OPTS="-Xmx128m -Xss512k -XX:+UseSerialGC -XX:ReservedCodeCacheSize=32m -XX:TieredStopAtLevel=1 -XX:MaxMetaspaceSize=96m" \
+    YAMCS_ADDRESS=0.0.0.0 \
+    YAMCS_DATA=/data
+VOLUME /data
+EXPOSE 8090 10015/udp
+CMD ["bin/yamcsd"]

@@ -1,0 +1,282 @@
+/* Control room panel in the style of a monochrome green CRT monitor (phosphor on black). */
+@font-face {
+  font-family: "VT323";
+  src: url("fonts/vt323.woff2") format("woff2");  /* self-hosted, SIL OFL 1.1 */
+  font-display: swap;
+}
+
+.mcc {
+  --g:  #41ff86;           /* bright phosphor green */
+  --g2: #2fc767;           /* dimmed (brighter than before so secondary text stays readable) */
+  --g3: #0b3a1d;           /* very dark, areas */
+  --bg: #020d06;
+  position: relative;
+  width: 660px;
+  padding: 10px 12px 8px;
+  background: radial-gradient(ellipse at center, #04180b 0%, var(--bg) 75%);
+  border: 2px solid var(--g2);
+  border-radius: 14px;
+  color: var(--g);
+  font: 23px/1.08 "VT323", ui-monospace, monospace;
+  text-transform: uppercase;
+  /* Glow in two stages: sharp core right at the glyph + soft halo (instead of one wide haze) */
+  text-shadow: 0 0 1px rgba(65, 255, 134, .9), 0 0 7px rgba(65, 255, 134, .45);
+  box-shadow: 0 0 18px rgba(65, 255, 134, .18), inset 0 0 40px rgba(0, 0, 0, .8);
+  overflow: hidden;
+  user-select: none;
+}
+/* Scanlines + slight flicker */
+.mcc::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.13) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+  animation: mcc-flicker 4s infinite steps(1);
+}
+@keyframes mcc-flicker { 0%, 100% { opacity: 1 } 47% { opacity: .92 } 48% { opacity: 1 } }
+
+.mcc-head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--g2); padding-bottom: 4px;
+  cursor: grab; touch-action: none; }
+.mcc-head.drag { cursor: grabbing; }
+.mcc-head .contact.off { color: var(--g2); }
+.mcc-main { display: grid; grid-template-columns: 340px 1fr; gap: 10px; margin-top: 6px; }
+
+/* ---------- Satellite sketch ---------- */
+.mcc-sat { width: 340px; height: 270px; filter: drop-shadow(0 0 2px rgba(65,255,134,.6)); }
+.mcc-sat * { vector-effect: non-scaling-stroke; }
+.mcc-sat .part > *     { fill: var(--bg); stroke: var(--g); stroke-width: 1.4; }
+.mcc-sat .part .grid   { stroke: var(--g2); stroke-width: 1; fill: none; }
+.mcc-sat .part         { cursor: pointer; }
+.mcc-sat .part:hover > *, .mcc-sat .part.sel > * { fill: var(--g3); }
+.mcc-sat .part.sel > * { stroke-width: 2.2; }
+.mcc-sat .lead         { stroke: var(--g2); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.mcc-sat .lead-dot     { fill: var(--g); }
+.mcc-sat text          { fill: var(--g); font: 17px "VT323", monospace; cursor: pointer; }
+.mcc-sat text.dim      { fill: var(--g2); }
+.mcc-sat .flame        { fill: var(--g); stroke: none; opacity: 0; }
+.mcc-sat .firing .flame{ opacity: .9; animation: mcc-flame .12s infinite alternate; }
+.mcc-sat .wave         { fill: none; stroke: var(--g); stroke-width: 1.4; opacity: 0; }
+.mcc-sat .tx .wave     { animation: mcc-wave 1.2s infinite; }
+.mcc-sat .tx .wave:nth-child(2) { animation-delay: .4s; }
+.mcc-sat .tx .wave:nth-child(3) { animation-delay: .8s; }
+.mcc-sat .safe .part.body > *  { animation: mcc-blink 1s infinite steps(1); }
+@keyframes mcc-flame { from { transform: scaleX(.8); } to { transform: scaleX(1.1); } }
+@keyframes mcc-wave  { 0% { opacity: 0 } 30% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes mcc-blink { 50% { fill: var(--g3); } }
+
+/* ---------- Subsystem tiles ---------- */
+.mcc-tiles { display: flex; flex-direction: column; gap: 5px; }
+.mcc-tile { border: 1px solid var(--g2); padding: 2px 6px; cursor: pointer; }
+.mcc-tile:hover { background: var(--g3); }
+.mcc-tile.sel { border-color: var(--g); box-shadow: inset 0 0 0 1px var(--g); }
+.mcc-tile .t { display: flex; justify-content: space-between; }
+.mcc-tile .t b { font-weight: normal; color: var(--g2); }
+.mcc-tile .v { font-size: 19px; color: var(--g2); }
+.mcc-tile u { text-decoration: none; color: var(--g); }
+.mcc-bar { height: 8px; border: 1px solid var(--g2); margin: 2px 0; }
+.mcc-bar > i { display: block; height: 100%; background: var(--g); box-shadow: 0 0 4px var(--g); }
+/* Limits: warning = inverted, critical = inverted + blinking */
+.mcc .warn { background: var(--g); color: var(--bg); text-shadow: none; padding: 0 3px; }
+.mcc .crit { background: var(--g); color: var(--bg); text-shadow: none; padding: 0 3px; animation: mcc-blink-txt 1s infinite steps(1); }
+@keyframes mcc-blink-txt { 50% { background: transparent; color: var(--g); } }
+
+/* ---------- Commands + log ---------- */
+.mcc-cmd { margin-top: 8px; border-top: 2px solid var(--g2); padding-top: 5px; }
+.mcc-cmd .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; min-height: 28px; }
+.mcc button, .mcc input {
+  font: inherit; text-transform: inherit; color: var(--g); background: transparent;
+  border: 1px solid var(--g); padding: 1px 8px; text-shadow: inherit;
+}
+.mcc input { width: 52px; }
+.mcc select { width: auto; font: inherit; text-transform: inherit; color: var(--g); background: var(--bg); border: 1px solid var(--g);
+  padding: 0 2px; text-shadow: inherit; border-radius: 0; }
+.mcc select:disabled { color: var(--g3); border-color: var(--g3); text-shadow: none; }
+.mcc-cmd .row .break { flex-basis: 100%; height: 0; }
+.mcc-cmd .row .lock { order: 1; }
+.mcc-cmd .row .end { order: 2; margin-left: auto; }   /* Cancel: right-aligned, lock hint left of it */
+.mcc-cmd .row .lbl { color: var(--g2); }
+.mcc button:hover:not(:disabled) { background: var(--g); color: var(--bg); text-shadow: none; cursor: pointer; }
+.mcc button:disabled { color: var(--g3); border-color: var(--g3); text-shadow: none; }
+.mcc button.armed { background: var(--g); color: var(--bg); animation: mcc-blink-txt .6s infinite steps(1); }
+.mcc-cmd .lock { color: var(--g2); }
+.mcc-logbox { margin-top: 6px; border-top: 1px dashed var(--g2); padding-top: 3px; }
+.mcc-logbox .head { font-size: 19px; }
+.mcc-logbox .head .dim { color: var(--g2); font-size: 16px; }
+.mcc-log { height: 120px; overflow: hidden; font-size: 19px; color: var(--g2); }
+.mcc-log div:first-child { color: var(--g); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcc::after, .mcc-sat *, .mcc .crit, .mcc button.armed { animation: none !important; }
+}
+
+/* ---------- Embedding in the Cesium app ---------- */
+.mcc button { margin: 0; border-radius: 0; opacity: 1; cursor: pointer; }
+.mcc button:disabled { cursor: not-allowed; }
+.mcc input { border-radius: 0; padding: 1px 4px; }
+.mcc-head .right { display: flex; gap: 8px; align-items: center; }
+.mcc-head .win { padding: 0 6px; line-height: 18px; border-color: var(--g2); }
+.mcc.mini > :not(.mcc-head) { display: none; }
+.mcc.mini .mcc-head { border-bottom: 0; padding-bottom: 0; }
+.mcc.no-tm .mcc-sat { opacity: .45; }
+.mcc-ctl { font-size: 19px; border-bottom: 1px dashed var(--g2); padding: 4px 0 5px; display: flex; flex-direction: column; gap: 4px; }
+.mcc-ctl .line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mcc-ctl .line[hidden] { display: none; }
+.mcc-ctl .grow { flex: 1; }
+.mcc-ctl .dim { color: var(--g2); }
+.mcc-ctl button { font-size: 19px; padding: 0 6px; }
+.mcc-ctl button.on { background: var(--g); color: var(--bg); text-shadow: none; }
+.mcc-ctl .err { background: var(--g); color: var(--bg); text-shadow: none; padding: 0 4px; }
+#mcc-wrap { position: absolute; top: 46px; right: 10px; z-index: 5; }
+#mcc-wrap .mcc { max-height: calc(100vh - 140px); overflow-y: auto; }
+.mcc input[type="checkbox"] { width: auto; accent-color: var(--g); vertical-align: middle; }
+.mcc input[type="datetime-local"] { width: auto; color-scheme: dark; }
+.mcc .mcc-cmd input[data-f="when"] { width: 190px; }   /* fire row: fire, direction, duration, time, schedule, cancel in one line */
+.mcc input:disabled { color: var(--g3); border-color: var(--g3); text-shadow: none; }
+.mcc-ctl:empty { display: none; }
+
+/* ---------- Sign-in, control log, sign of life ---------- */
+.mcc-ctl input.cs { width: 120px; }
+.mcc-ctl input.cs::placeholder { color: var(--g2); }
+.mcc-ctl .ctlog, .mcc-ctl .visitors { color: var(--g2); font-size: 18px; }
+.mcc-ctl .ctlog summary, .mcc-ctl .visitors summary { cursor: pointer; list-style: none; }
+.mcc-ctl .ctlog summary::-webkit-details-marker, .mcc-ctl .visitors summary::-webkit-details-marker { display: none; }
+.mcc-ctl .ctlog summary::before, .mcc-ctl .visitors summary::before { content: "▸ "; }
+.mcc-ctl .ctlog[open] summary::before, .mcc-ctl .visitors[open] summary::before { content: "▾ "; }
+.mcc-ctl .ctlog .list, .mcc-ctl .visitors .list { padding-left: 14px; }
+.mcc-ctl .ctlog .list div:first-child, .mcc-ctl .visitors .list .me { color: var(--g); }
+/* Sign of life: above everything (fixed) so it is visible even with the panel collapsed */
+.mcc-alive { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .6); }
+.mcc-alive[hidden] { display: none; }
+.mcc-alive .box { background: var(--bg); border: 2px solid var(--g); border-radius: 10px; padding: 18px 28px;
+  box-shadow: 0 0 30px rgba(65, 255, 134, .35); text-align: center; max-width: 440px;
+  display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.mcc-alive .q { font-size: 30px; }
+.mcc-alive .dim, .mcc-alive .cd { color: var(--g2); }
+.mcc-alive .note { max-width: 560px; margin: 8px auto 0; color: var(--g2); }
+.mcc-alive .dp { font-size: 46px; padding: 6px 22px; border-width: 2px; animation: mcc-pulse 1.6s infinite; }
+@keyframes mcc-pulse { 50% { box-shadow: 0 0 22px var(--g); } }
+@media (prefers-reduced-motion: reduce) { .mcc-alive .dp { animation: none; } }
+
+/* ---------- Next passes ---------- */
+.mcc-ctl .passes { font-size: 18px; }
+.mcc-ctl .passes summary { cursor: pointer; list-style: none; color: var(--g2); }
+.mcc-ctl .passes summary::-webkit-details-marker { display: none; }
+.mcc-ctl .passes summary::before { content: "▸ "; }
+.mcc-ctl .passes[open] summary::before { content: "▾ "; }
+.mcc-ctl .passes .pr { display: grid; grid-template-columns: 14px 150px 84px 54px 66px 1fr; gap: 6px; padding: 0 2px 0 4px; color: var(--g2); }
+.mcc-ctl .passes .pr.head { color: var(--g2); text-shadow: none; border-bottom: 1px dashed var(--g2); font-size: 16px; }
+.mcc-ctl .passes .pr.now { color: var(--g); }
+.mcc-ctl .passes .pr.go { cursor: pointer; }
+.mcc-ctl .passes .pr.go:hover { background: var(--g); color: var(--bg); text-shadow: none; }
+.mcc-ctl .passes .note { color: var(--g2); font-size: 16px; padding-left: 4px; text-align: right; }
+
+/* Highlight section headings (next passes, control log), hints right-aligned and smaller */
+.mcc-ctl summary { display: flex; align-items: baseline; gap: 8px; }
+.mcc-ctl .h { color: var(--g); font-size: 22px; border-left: 3px solid var(--g); padding-left: 6px; }
+.mcc-ctl .hint { margin-left: auto; font-size: 16px; color: var(--g2); }
+.mcc-ctl .clock { justify-content: space-between; }
+/* Rubrics: Sat, Speed, Time, Now, Sim, View as fixed-width labels, inverted */
+.mcc-ctl .rub { flex: none; width: 4.4em; text-align: center; background: var(--g2); color: var(--bg); text-shadow: none; }
+.mcc-ctl .badge { background: var(--g); color: var(--bg); text-shadow: none; padding: 0 6px; font-weight: normal; }
+.mcc-ctl .badge.free { background: none; color: var(--g); border: 1px solid var(--g); }
+.mcc-ctl .satname { font-weight: normal; font-size: 23px; color: var(--g); }
+.mcc-ctl .timebox { border-top: 2px solid var(--g); border-bottom: 2px solid var(--g); padding: 3px 0;
+  display: flex; flex-direction: column; gap: 3px; }
+.mcc-ctl .clock .cd { color: var(--g); }
+.mcc-ctl .clock .cd.on { background: var(--g); color: var(--bg); text-shadow: none; padding: 0 4px; }
+.mcc-ctl .tz { font-size: 16px; }
+
+/* ---------- Tabs OVERVIEW / PROPULSION / ORBIT ---------- */
+.mcc-tabs { display: flex; gap: 4px; margin-top: 6px; border-bottom: 2px solid var(--g2); }
+.mcc .mcc-tabs button { font-size: 22px; padding: 1px 14px; border: 1px solid var(--g2); border-bottom: none; color: var(--g2); }
+.mcc .mcc-tabs button.on { background: var(--g); color: var(--bg); text-shadow: none; border-color: var(--g); }
+.mcc-tabs .st { font-weight: normal; }
+.mcc-pane[hidden] { display: none; }
+/* Name of the propulsion class in large type; the dropdown is inverted: light green background, dark green text */
+.mcc-pdrop { margin-top: 8px; }
+.mcc-pdrop summary { cursor: pointer; list-style: none; font-size: 30px; line-height: 1.05; color: var(--g); }
+.mcc-pdrop summary::-webkit-details-marker { display: none; }
+.mcc-pdrop summary::after { content: " ▾"; font-size: 24px; }
+.mcc-pdrop[open] summary::after { content: " ▴"; }
+.mcc-pdrop .pinfo { margin-top: 6px; padding: 6px 10px; color: #022b10;   /* NVIS green like the opened sections */
+  background: linear-gradient(to bottom, #a8e87a 0%, #7fd35a 35%, #4f9a3c 100%); border: 1px solid var(--g3);
+  text-shadow: 0 0 2px rgba(2, 13, 6, 0.5); box-shadow: inset 0 2px 4px rgba(2, 13, 6, 0.55), 0 0 4px rgba(65, 255, 134, 0.2);
+  display: grid; grid-template-columns: 140px 1fr; gap: 2px 10px; font-size: 20px; line-height: 1.1; }
+.mcc-pdrop .pinfo .k { color: #0b5528; }
+.mcc-pdrop .pinfo .est { grid-column: 1 / -1; border-top: 1px dashed #0b5528; margin-top: 4px; padding-top: 3px; font-size: 18px; }
+.mcc-pstat { margin-top: 8px; border-top: 1px dashed var(--g2); padding-top: 5px; }
+.mcc-pstat .big { font-size: 28px; }
+.mcc-pstat .v { font-size: 20px; }
+.mcc-pstat .k { display: inline-block; min-width: 150px; color: var(--g2); }
+
+/* ---------- ORBIT tab: 2D sketch of the orbital plane + orbital elements ---------- */
+.mcc-ohead { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+.mcc-ohead .h { color: var(--g); font-size: 22px; border-left: 3px solid var(--g); padding-left: 6px; }
+.mcc-ohead .hint { margin-left: auto; font-size: 16px; color: var(--g2); }
+.mcc-osk { display: block; width: 100%; height: auto; margin-top: 4px; filter: drop-shadow(0 0 2px rgba(65,255,134,.6)); }
+.mcc-osk .earth { fill: var(--g3); stroke: var(--g2); stroke-width: 1; }
+.mcc-osk .sim   { fill: none; stroke: var(--g); stroke-width: 2; }
+.mcc-osk .tle   { fill: none; stroke: var(--g2); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.mcc-osk .aux   { stroke: var(--g2); stroke-width: 1; stroke-dasharray: 3 3; }
+.mcc-osk .mk    { fill: var(--g); }
+.mcc-osk .vel   { stroke: var(--g); stroke-width: 2; marker-end: url(#mcc-arr); }
+.mcc-osk marker path { fill: var(--g); }
+.mcc-osk text   { fill: var(--g); font: 17px "VT323", monospace; }
+.mcc-osk text.dim { fill: var(--g2); }
+.mcc-otab { display: grid; grid-template-columns: 62px 1fr 112px 112px 54px; gap: 0 8px; font-size: 19px; margin-top: 2px; }
+.mcc-otab > div { border-bottom: 1px dotted rgba(47,199,103,.3); white-space: nowrap; }
+.mcc-otab .hd { color: var(--g2); font-size: 16px; border-bottom: 1px dashed var(--g2); }
+.mcc-otab .n, .mcc-otab .u, .mcc-otab .t { color: var(--g2); }
+.mcc-otab .s, .mcc-otab .n { cursor: help; }
+.mcc-otab .s, .mcc-otab .u { text-transform: none; }   /* ω stays ω (not Ω), ν not N, km not KM */
+.mcc-otab .num { text-align: right; }
+.mcc-otab .num.d { background: #7fd35a; color: var(--bg); text-shadow: 0 0 2px rgba(2, 13, 6, 0.5); padding-right: 3px; }   /* NVIS */
+.mcc-onote { color: var(--g2); font-size: 16px; margin-top: 5px; line-height: 1.1; }
+/* View line: orbit view and orbit parameters in Cesium */
+.mcc-ctl .view label { margin-right: 12px; cursor: pointer; }
+.mcc-ctl .view input:disabled + span { color: var(--g2); }
+
+/* Opened sections (Next passes, Control log, Visitors): content inverted (light phosphor, dark text) with a little
+   depth: lighter at the top, darker at the bottom, sunk in with an inner shadow, soft glow around it */
+.mcc-ctl .passes[open] > .list, .mcc-ctl .ctlog[open] > .list, .mcc-ctl .visitors[open] > .list {
+  margin: 4px 0 2px; padding: 4px 8px; color: var(--bg);
+  text-shadow: 0 0 2px rgba(2, 13, 6, 0.5);    /* inverted glow: a faint dark halo around the dark text */
+  /* Tint of night cockpit lighting (NVIS green, a slightly yellowish green, kept dim so it does not dazzle in the dark):
+     the light panel is dimmed and turns a little towards yellow-green, like a backlit instrument panel */
+  background: linear-gradient(to bottom, #a8e87a 0%, #7fd35a 35%, #4f9a3c 100%);
+  border: 1px solid var(--g3); border-radius: 2px;
+  box-shadow: inset 0 2px 4px rgba(2, 13, 6, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.35), 0 0 4px rgba(65, 255, 134, 0.2); }
+.mcc-ctl .passes[open] .pr, .mcc-ctl .passes[open] .pr.head, .mcc-ctl .ctlog[open] .list div,
+.mcc-ctl .ctlog[open] .list div:first-child, .mcc-ctl .visitors[open] .list .me { color: var(--bg); text-shadow: inherit; }
+.mcc-ctl .passes[open] .pr.head { border-bottom-color: var(--bg); }
+.mcc-ctl .passes[open] .pr.now, .mcc-ctl .ctlog[open] .list div:first-child, .mcc-ctl .visitors[open] .list .me { font-weight: bold; }
+.mcc-ctl .passes[open] .pr.go:hover { background: var(--bg); color: var(--g); }
+/* Next passes: scrolls, the header stays; kept passes that are over are dimmed (↺) */
+.mcc-ctl .passes .list { position: relative; }
+.mcc-ctl .passes .rows { max-height: 9.5em; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--g2) transparent; }
+.mcc-ctl .passes .pr.past { opacity: .6; }
+.mcc-ctl .passes .pr.head { align-items: center; }
+.mcc-ctl .passes .pass-now { position: absolute; right: 2px; top: 0; margin: 0; padding: 0 6px; font: inherit; font-size: 15px; background: none;
+  color: var(--g); border: 1px solid var(--g2); cursor: pointer; }
+.mcc-ctl .passes .pass-now:hover { background: var(--g); color: var(--bg); }
+.mcc-ctl .passes[open] .pass-now { color: var(--bg); border-color: var(--bg); }
+.mcc-ctl .passes[open] .pass-now:hover { background: var(--bg); color: var(--g); }
+/* Collapse button for the lower half (tab contents), right-aligned on the tab row */
+.mcc .mcc-tabs .tabs-min { margin-left: auto; padding: 1px 10px; border-bottom: 1px solid var(--g2); }
+.mcc .mcc-tabs .tabs-min:hover { background: var(--g); color: var(--bg); text-shadow: none; }
+.mcc.tabs-mini .mcc-pane { display: none !important; }
+.mcc.tabs-mini .mcc-tabs button[role="tab"].on { background: none; color: var(--g2); border-color: var(--g2); }
+.mcc-ctl .passes .pr.flash { animation: mcc-pass-flash .9s steps(2) 2; }
+@keyframes mcc-pass-flash { 50% { background: var(--bg); color: var(--g); } }
+
+/* Question "going back in time resets …" (mccBackOk): CRT box in the middle of the screen */
+.mcc.mcc-ask { width: 460px; padding: 12px 16px; margin: auto; position: fixed; user-select: auto; }
+.mcc.mcc-ask::backdrop { background: rgba(0, 0, 0, .5); }
+.mcc-ask p { margin: 0 0 10px; }
+.mcc-ask .btns { display: flex; gap: 10px; margin-bottom: 10px; }
+.mcc-ask button { font: inherit; text-transform: inherit; color: var(--g); background: var(--bg);
+  border: 1px solid var(--g2); padding: 2px 10px; cursor: pointer; text-shadow: inherit; }
+.mcc-ask button:hover, .mcc-ask button:focus-visible { background: var(--g3); border-color: var(--g); outline: none; }
+.mcc-ask label { color: var(--g2); cursor: pointer; }
+.mcc-ask input { width: auto; accent-color: var(--g); }

@@ -1,0 +1,34 @@
+# Processor types (as in the Yamcs quickstart). "realtime" processes live TM/TC,
+# "Archive"/"ArchiveRetrieval" replay archived data.
+realtime:
+  services:
+    - class: org.yamcs.StreamTmPacketProvider
+    - class: org.yamcs.StreamTcCommandReleaser
+    - class: org.yamcs.tctm.StreamParameterProvider
+    - class: org.yamcs.algorithms.AlgorithmManager
+    - class: org.yamcs.parameter.LocalParameterManager
+  config:
+    subscribeAll: true
+    alarm:
+      parameterCheck: true
+      parameterServer: enabled
+      eventServer: enabled
+    tmProcessor:
+      ignoreOutOfContainerEntries: false
+      expirationTolerance: 1.9
+
+Archive:
+  services:
+    - class: org.yamcs.tctm.ReplayService
+  config:
+    subscribeAll: true
+    tmProcessor:
+      ignoreOutOfContainerEntries: false
+
+ArchiveRetrieval:
+  services:
+    - class: org.yamcs.tctm.ReplayService
+  config:
+    subscribePacketNameContainers: false
+    tmProcessor:
+      ignoreOutOfContainerEntries: true

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" font-family="Noto Sans, DejaVu Sans, Arial, sans-serif"><title>How McSim works</title><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4ade80"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff9a1f"/></marker></defs><rect width="1200" height="630" rx="16" fill="#06100a"/>
+<rect x="40" y="50" width="250" height="100" rx="10" fill="#0d2015" stroke="#4ade80" stroke-width="2" />
+<text x="165.0" y="86" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">Browser</text>
+<text x="165.0" y="112" text-anchor="middle" font-size="16" fill="#9fc3ab">CesiumJS globe and</text>
+<text x="165.0" y="134" text-anchor="middle" font-size="16" fill="#9fc3ab">control room panel</text>
+<rect x="420" y="50" width="300" height="100" rx="10" fill="#0d2015" stroke="#4ade80" stroke-width="2" />
+<text x="570.0" y="86" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">flyby/server.py</text>
+<text x="570.0" y="112" text-anchor="middle" font-size="16" fill="#9fc3ab">web server, checks requests,</text>
+<text x="570.0" y="134" text-anchor="middle" font-size="16" fill="#9fc3ab">limits the load</text>
+<rect x="850" y="50" width="310" height="100" rx="10" fill="#0d2015" stroke="#4ade80" stroke-width="2" />
+<text x="1005.0" y="86" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">flyby/predict.py</text>
+<text x="1005.0" y="112" text-anchor="middle" font-size="16" fill="#9fc3ab">passes over the ground station</text>
+<text x="1005.0" y="134" text-anchor="middle" font-size="16" fill="#9fc3ab">(Skyfield, SGP4)</text>
+<rect x="850" y="235" width="310" height="78" rx="10" fill="#0d2015" stroke="#9fc3ab" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1005.0" y="271" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">CelesTrak</text>
+<text x="1005.0" y="297" text-anchor="middle" font-size="16" fill="#9fc3ab">orbit data (TLE)</text>
+<rect x="420" y="235" width="300" height="100" rx="10" fill="#0d2015" stroke="#4ade80" stroke-width="2" />
+<text x="570.0" y="271" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">flyby/mcc.py</text>
+<text x="570.0" y="297" text-anchor="middle" font-size="16" fill="#9fc3ab">control room: operator,</text>
+<text x="570.0" y="319" text-anchor="middle" font-size="16" fill="#9fc3ab">queue, log</text>
+<rect x="40" y="460" width="380" height="100" rx="10" fill="#0d2015" stroke="#4ade80" stroke-width="2" />
+<text x="230.0" y="496" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">Yamcs</text>
+<text x="230.0" y="522" text-anchor="middle" font-size="16" fill="#9fc3ab">mission control system: telemetry,</text>
+<text x="230.0" y="544" text-anchor="middle" font-size="16" fill="#9fc3ab">commands, interlocks, archive</text>
+<rect x="780" y="460" width="380" height="100" rx="10" fill="#0d2015" stroke="#ff9a1f" stroke-width="2" />
+<text x="970.0" y="496" text-anchor="middle" font-size="21" font-weight="700" fill="#e6f5ea">flyby/sat_sim.py</text>
+<text x="970.0" y="522" text-anchor="middle" font-size="16" fill="#9fc3ab">simulated satellite: power, attitude,</text>
+<text x="970.0" y="544" text-anchor="middle" font-size="16" fill="#9fc3ab">thruster, orbit</text>
+<line x1="296" y1="100" x2="412" y2="100" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="354" y="88" text-anchor="middle" font-size="16" fill="#e6f5ea">HTTP</text>
+<line x1="726" y1="100" x2="842" y2="100" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="784" y="88" text-anchor="middle" font-size="16" fill="#e6f5ea">compute</text>
+<line x1="1005" y1="229" x2="1005" y2="158" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="1017" y="199" text-anchor="start" font-size="16" fill="#e6f5ea">HTTP</text>
+<line x1="570" y1="156" x2="570" y2="227" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="582" y="197" text-anchor="start" font-size="16" fill="#e6f5ea">control room requests</text>
+<line x1="490" y1="341" x2="300" y2="452" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="340" y="385" text-anchor="end" font-size="16" fill="#e6f5ea">commands, telemetry</text>
+<text x="340" y="406" text-anchor="end" font-size="16" fill="#9fc3ab">(Yamcs API)</text>
+<line x1="650" y1="341" x2="860" y2="452" stroke="#4ade80" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="810" y="385" text-anchor="start" font-size="16" fill="#e6f5ea">simulation clock,</text>
+<text x="810" y="406" text-anchor="start" font-size="16" fill="#e6f5ea">scenario</text>
+<line x1="772" y1="492" x2="428" y2="492" stroke="#ff9a1f" stroke-width="2.5" marker-end="url(#b)"/>
+<text x="600" y="480" text-anchor="middle" font-size="16" fill="#e6f5ea">telemetry · UDP 10015</text>
+<line x1="428" y1="530" x2="772" y2="530" stroke="#ff9a1f" stroke-width="2.5" marker-end="url(#b)"/>
+<text x="600" y="556" text-anchor="middle" font-size="16" fill="#e6f5ea">commands · UDP 10025</text>
+<text x="600" y="602" text-anchor="middle" font-size="16" fill="#ff9a1f">Simulated radio link (CCSDS packets): works only while the satellite is in contact</text>
+</svg>
